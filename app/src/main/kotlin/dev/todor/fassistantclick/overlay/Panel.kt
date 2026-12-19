@@ -3,6 +3,7 @@ package dev.todor.fassistantclick.overlay
 import android.annotation.SuppressLint
 import android.graphics.Rect
 import android.graphics.Typeface
+import android.view.Gravity
 import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
@@ -13,14 +14,22 @@ import dev.todor.fassistantclick.ClickService
 import dev.todor.fassistantclick.Prefs
 import dev.todor.fassistantclick.R
 import dev.todor.fassistantclick.gesture.Runner
-import dev.todor.fassistantclick.script.Store
 import dev.todor.fassistantclick.ui.dpf
-import dev.todor.fassistantclick.ui.stepCount
 import kotlin.math.abs
 
+private const val GRIP = "⠷"
+private const val ICON_TAP = "＋"
+private const val ICON_START = "▶︎"
+private const val ICON_STOP = "■︎"
+private const val ICON_PAUSE = "⏸︎"
+private const val ICON_RESUME = "▶︎"
+private const val ICON_APP = "⚙︎"
+private const val ICON_HIDE = "✕"
+
 /**
- * The floating control panel. Never takes input focus, so the app underneath keeps its keyboard
- * and its selection while the panel sits on top of it.
+ * The floating control panel: a narrow vertical strip of icon buttons with a grip at the top to
+ * drag it by. Never takes input focus, so the app underneath keeps its keyboard and its selection
+ * while the panel sits on top of it.
  *
  * It stays touchable during a run, because Stop has to be reachable — which is exactly why the
  * service refuses to start a run whose points sit under it.
@@ -35,7 +44,6 @@ internal class Panel(private val service: ClickService) {
     )
 
     private var root: LinearLayout? = null
-    private var status: TextView? = null
     private var startStop: TextView? = null
     private var pauseResume: TextView? = null
 
@@ -65,7 +73,6 @@ internal class Panel(private val service: ClickService) {
         val view = root ?: return
         view.detachFrom(windows)
         root = null
-        status = null
         startStop = null
         pauseResume = null
     }
@@ -79,50 +86,19 @@ internal class Panel(private val service: ClickService) {
 
     fun render() {
         val runner = service.runner
-
-        status?.text = when (runner.state) {
-            // The only branch that reads the store. The others run once per gesture, and a disk
-            // read plus a JSON parse per tap at a 50 ms repeat rate is not free.
-            Runner.State.IDLE -> {
-                val script = Store.loaded(service)
-                if (script == null) {
-                    service.getString(R.string.panel_no_script)
-                } else {
-                    service.getString(R.string.panel_idle, script.name, service.stepCount(script))
-                }
-            }
-
-            Runner.State.COUNTDOWN ->
-                service.getString(R.string.panel_countdown, runner.countdownLeft)
-
-            Runner.State.RUNNING -> {
-                val running = runner.script
-                if (running == null || running.forever) {
-                    service.getString(R.string.panel_running_forever, runner.pass, runner.stepIndex + 1)
-                } else {
-                    service.getString(
-                        R.string.panel_running,
-                        runner.pass,
-                        running.repeats,
-                        runner.stepIndex + 1,
-                    )
-                }
-            }
-
-            Runner.State.PAUSED ->
-                service.getString(R.string.panel_paused, runner.stepIndex + 1)
-        }
+        val busy = runner.busy
 
         startStop?.apply {
-            text = service.getString(if (runner.busy) R.string.panel_stop else R.string.panel_start)
-            setTextColor(if (runner.busy) OVERLAY_DANGER else OVERLAY_ACCENT)
+            text = if (busy) ICON_STOP else ICON_START
+            contentDescription = service.getString(if (busy) R.string.panel_stop else R.string.panel_start)
+            setTextColor(if (busy) OVERLAY_DANGER else OVERLAY_ACCENT)
         }
 
         pauseResume?.apply {
-            visibility = if (runner.busy) View.VISIBLE else View.GONE
-            text = service.getString(
-                if (runner.state == Runner.State.PAUSED) R.string.panel_resume else R.string.panel_pause
-            )
+            visibility = if (busy) View.VISIBLE else View.GONE
+            val paused = runner.state == Runner.State.PAUSED
+            text = if (paused) ICON_RESUME else ICON_PAUSE
+            contentDescription = service.getString(if (paused) R.string.panel_resume else R.string.panel_pause)
         }
     }
 
@@ -135,39 +111,40 @@ internal class Panel(private val service: ClickService) {
 
     private fun build(): LinearLayout {
         val scale = Prefs.panelSize(service) / 100f
-        val space = service.dpf(8f * scale)
+        val pad = service.dpf(8f * scale)
 
-        val handle = TextView(service).apply {
+        val grip = TextView(service).apply {
+            text = GRIP
             setTextColor(OVERLAY_INK)
-            textSize = 12f * scale
+            alpha = 0.6f
+            textSize = 15f * scale
+            gravity = Gravity.CENTER
             setTypeface(typeface, Typeface.BOLD)
-            setPadding(service.dpf(3f * scale), 0, 0, service.dpf(5f * scale))
-        }
-        status = handle
-
-        val buttons = LinearLayout(service).apply {
-            orientation = LinearLayout.HORIZONTAL
-            addView(service.overlayPill(service.getString(R.string.panel_add_tap), scale) { service.addTapStep() })
-            addView(
-                service.overlayPill(service.getString(R.string.panel_start), scale) { service.toggleRun() }
-                    .also { startStop = it }
+            setPadding(0, service.dpf(1f * scale), 0, service.dpf(6f * scale))
+            layoutParams = LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT,
             )
-            addView(
-                service.overlayPill(service.getString(R.string.panel_pause), scale) { service.togglePause() }
-                    .also { pauseResume = it }
-            )
-            addView(service.overlayPill(service.getString(R.string.panel_app), scale) { service.openApp() })
-            addView(service.overlayPill(service.getString(R.string.panel_hide), scale) { service.hidePanel() })
         }
 
         return LinearLayout(service).apply {
             orientation = LinearLayout.VERTICAL
             background = service.overlayGround(scale)
-            setPadding(space, space, space, space)
+            setPadding(pad, pad, pad, pad)
             alpha = Prefs.panelOpacity(service) / 100f
-            addView(handle)
-            addView(buttons)
-            attachDragging(handle)
+            addView(grip)
+            addView(iconButton(ICON_TAP, R.string.panel_add_tap, scale) { service.addTapStep() })
+            addView(
+                iconButton(ICON_START, R.string.panel_start, scale) { service.toggleRun() }
+                    .also { startStop = it }
+            )
+            addView(
+                iconButton(ICON_PAUSE, R.string.panel_pause, scale) { service.togglePause() }
+                    .also { pauseResume = it }
+            )
+            addView(iconButton(ICON_APP, R.string.panel_app, scale) { service.openApp() })
+            addView(iconButton(ICON_HIDE, R.string.panel_hide, scale) { service.hidePanel() })
+            attachDragging(grip)
             // So bounds() has a usable answer if Start is pressed before the first layout pass.
             measure(
                 View.MeasureSpec.makeMeasureSpec(
@@ -178,6 +155,19 @@ internal class Panel(private val service: ClickService) {
             )
         }
     }
+
+    private fun iconButton(glyph: String, descriptionRes: Int, scale: Float, onClick: () -> Unit): TextView =
+        service.overlayPill(glyph, scale, onClick).apply {
+            textSize = 17f * scale
+            contentDescription = service.getString(descriptionRes)
+            val side = service.dpf(42f * scale)
+            minimumWidth = side
+            minimumHeight = side
+            layoutParams = LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT,
+            ).apply { bottomMargin = service.dpf(5f * scale) }
+        }
 
     @SuppressLint("ClickableViewAccessibility")
     private fun attachDragging(handle: View) {

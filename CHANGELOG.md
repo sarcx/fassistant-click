@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.1.5
+
+The floating panel is now a narrow vertical strip of icon buttons instead of a wide row of
+labelled ones, so it covers much less of the screen. Drag it by the grip at the top. The buttons
+are add tap, start/stop, pause/resume, open the app and hide. The script name and running step no
+longer show on the panel.
+
 ## 0.1.4
 
 The panel's "+ Tap" button now works when no script is loaded. Before, it only showed a short "Load a

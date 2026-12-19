@@ -95,15 +95,9 @@
     <string name="panel_stop">Stop</string>
     <string name="panel_pause">Pause</string>
     <string name="panel_resume">Resume</string>
-    <string name="panel_add_tap">+ Tap</string>
+    <string name="panel_add_tap">Add tap</string>
     <string name="panel_app">App</string>
     <string name="panel_hide">Hide</string>
-    <string name="panel_idle">%1$s · %2$s</string>
-    <string name="panel_no_script">No script loaded</string>
-    <string name="panel_countdown">Starting in %1$d</string>
-    <string name="panel_running">Pass %1$d of %2$d · step %3$d</string>
-    <string name="panel_running_forever">Pass %1$d · step %2$d</string>
-    <string name="panel_paused">Paused at step %1$d</string>
 
     <!-- Refusals and outcomes -->
     <string name="run_no_script">Load a script first.</string>
