@@ -154,13 +154,16 @@ class ClickService : AccessibilityService(), Runner.Host {
 
     // ---- placing points ----
 
-    /** The panel's one editing shortcut: append a tap and go straight to placing it. */
+    /**
+     * The panel's one editing shortcut: append a tap and go straight to placing it. With nothing
+     * loaded it starts a new script, so the panel works on its own from a fresh install.
+     */
     fun addTapStep() {
         val script = Store.loaded(this)
-        if (script == null) {
-            say(getString(R.string.run_no_script))
-            return
-        }
+            ?: Store.create(this, getString(R.string.scripts_default_name, Store.all(this).size + 1)).also {
+                Store.setLoadedId(this, it.id)
+                panel?.render()
+            }
         placePoints(script.id, script.steps.size, Step(kind = Kind.TAP))
     }
 

@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.4
+
+The panel's "+ Tap" button now works when no script is loaded. Before, it only showed a short "Load a
+script first." message that was easy to miss. Now it starts a new script, loads it and goes straight
+to placing the tap.
+
 ## 0.1.3
 
 Fixes self-update failing on Xiaomi phones with "INSTALL_FAILED_INTERNAL_ERROR: Permission Denied".
