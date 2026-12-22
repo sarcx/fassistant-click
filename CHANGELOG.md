@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.1.6
+
+Tap a point on the screen to open its settings: the gesture type (tap, swipe, curved swipe, pinch
+or several taps at once), the delay before the next step, how many times to repeat it, how long
+the finger stays down, and a Randomise option that moves each touch a few pixels and varies the
+timing a little. Delete removes the step. Switching to a type that needs more points asks you to
+place them; cancelling that leaves the step as it was.
+
+The panel has two new buttons. ↩ presses Android's Back button in the app underneath. ✓ saves.
+Changes made on the screen are no longer written straight away: they stay unsaved until you press
+✓, which turns teal while there is something to save. A run uses what is on the screen, saved or
+not. Editing the loaded script inside the app throws away any unsaved changes from the screen.
+
 ## 0.1.5
 
 The floating panel is now a narrow vertical strip of icon buttons instead of a wide row of

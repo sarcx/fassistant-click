@@ -5,6 +5,7 @@ import android.graphics.Path
 import dev.todor.fassistantclick.script.Kind
 import dev.todor.fassistantclick.script.Pt
 import dev.todor.fassistantclick.script.Step
+import kotlin.random.Random
 
 /**
  * Turns a [Step] into the one thing Android accepts: a [GestureDescription] holding one stroke
@@ -17,11 +18,21 @@ object Gestures {
     val maxStrokes: Int = GestureDescription.getMaxStrokeCount()
     val maxDurationMs: Long = GestureDescription.getMaxGestureDuration()
 
-    fun build(step: Step): GestureDescription? {
+    /** [jitterPx] is how far a randomised step may move each point, in either direction. */
+    fun build(step: Step, jitterPx: Float): GestureDescription? {
         if (!step.placed || step.strokeCount > maxStrokes) return null
-        val duration = step.durationMs.coerceIn(1L, maxDurationMs)
+        fun nudge(value: Float) = value + Random.nextDouble(-1.0, 1.0).toFloat() * jitterPx
+        val sent = if (step.randomise) {
+            step.copy(
+                points = step.points.map { Pt(nudge(it.x), nudge(it.y)) },
+                durationMs = (step.durationMs * Random.nextDouble(0.85, 1.15)).toLong(),
+            )
+        } else {
+            step
+        }
+        val duration = sent.durationMs.coerceIn(1L, maxDurationMs)
         val builder = GestureDescription.Builder()
-        pathsFor(step).forEach { path ->
+        pathsFor(sent).forEach { path ->
             builder.addStroke(GestureDescription.StrokeDescription(path, 0L, duration))
         }
         return builder.build()

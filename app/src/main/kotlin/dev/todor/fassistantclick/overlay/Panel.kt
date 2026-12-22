@@ -1,5 +1,6 @@
 package dev.todor.fassistantclick.overlay
 
+import android.accessibilityservice.AccessibilityService
 import android.annotation.SuppressLint
 import android.graphics.Rect
 import android.graphics.Typeface
@@ -23,6 +24,8 @@ private const val ICON_START = "▶︎"
 private const val ICON_STOP = "■︎"
 private const val ICON_PAUSE = "⏸︎"
 private const val ICON_RESUME = "▶︎"
+private const val ICON_BACK = "↩︎"
+private const val ICON_SAVE = "✓"
 private const val ICON_APP = "⚙︎"
 private const val ICON_HIDE = "✕"
 
@@ -46,6 +49,7 @@ internal class Panel(private val service: ClickService) {
     private var root: LinearLayout? = null
     private var startStop: TextView? = null
     private var pauseResume: TextView? = null
+    private var save: TextView? = null
 
     private var downX = 0f
     private var downY = 0f
@@ -75,6 +79,7 @@ internal class Panel(private val service: ClickService) {
         root = null
         startStop = null
         pauseResume = null
+        save = null
     }
 
     /** Rebuilds the view so a size or opacity change shows up immediately. */
@@ -100,6 +105,8 @@ internal class Panel(private val service: ClickService) {
             text = if (paused) ICON_RESUME else ICON_PAUSE
             contentDescription = service.getString(if (paused) R.string.panel_resume else R.string.panel_pause)
         }
+
+        save?.setTextColor(if (service.unsaved) OVERLAY_ACCENT else OVERLAY_INK)
     }
 
     fun bounds(): Rect {
@@ -142,6 +149,10 @@ internal class Panel(private val service: ClickService) {
                 iconButton(ICON_PAUSE, R.string.panel_pause, scale) { service.togglePause() }
                     .also { pauseResume = it }
             )
+            addView(iconButton(ICON_BACK, R.string.panel_back, scale) {
+                service.performGlobalAction(AccessibilityService.GLOBAL_ACTION_BACK)
+            })
+            addView(iconButton(ICON_SAVE, R.string.panel_save, scale) { service.save() }.also { save = it })
             addView(iconButton(ICON_APP, R.string.panel_app, scale) { service.openApp() })
             addView(iconButton(ICON_HIDE, R.string.panel_hide, scale) { service.hidePanel() })
             attachDragging(grip)

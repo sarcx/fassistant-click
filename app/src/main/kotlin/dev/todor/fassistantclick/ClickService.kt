@@ -13,12 +13,14 @@ import dev.todor.fassistantclick.gesture.Runner
 import dev.todor.fassistantclick.overlay.Capture
 import dev.todor.fassistantclick.overlay.Marker
 import dev.todor.fassistantclick.overlay.Panel
+import dev.todor.fassistantclick.overlay.StepSettings
 import dev.todor.fassistantclick.script.Kind
 import dev.todor.fassistantclick.script.Pt
 import dev.todor.fassistantclick.script.Script
 import dev.todor.fassistantclick.script.Step
 import dev.todor.fassistantclick.script.Store
 import dev.todor.fassistantclick.ui.MainActivity
+import dev.todor.fassistantclick.ui.dpf
 
 const val TAG = "fclick"
 
@@ -41,7 +43,15 @@ class ClickService : AccessibilityService(), Runner.Host {
 
     private var panel: Panel? = null
     private var capture: Capture? = null
+    private var settings: StepSettings? = null
     private val markers = mutableListOf<Marker>()
+
+    /** The loaded script as edited on screen. Only [save] writes it to disk. */
+    private var draft: Script? = null
+
+    /** True while the screen shows edits that [save] has not written yet. */
+    var unsaved = false
+        private set
 
     val panelVisible: Boolean get() = panel?.visible == true
 
@@ -50,6 +60,7 @@ class ClickService : AccessibilityService(), Runner.Host {
         instance = this
         panel = Panel(this)
         capture = Capture(this)
+        settings = StepSettings(this)
         // The two ceilings, on this phone, once — so a puzzling refusal later has a number to
         // check it against.
         Log.i(TAG, "connected: maxStrokes=${Gestures.maxStrokes} maxDurationMs=${Gestures.maxDurationMs}")
@@ -89,10 +100,56 @@ class ClickService : AccessibilityService(), Runner.Host {
         clearMarkers()
     }
 
-    /** Called after the loaded script changed somewhere else. */
+    /**
+     * Called after the loaded script changed somewhere else. Drops edits that were not saved yet,
+     * because the version on disk is now the newer one.
+     */
     fun refresh() {
+        draft = null
+        unsaved = false
         refreshMarkers()
         panel?.render()
+    }
+
+    fun save() {
+        val script = draft()
+        if (script == null) {
+            say(getString(R.string.run_no_script))
+            return
+        }
+        Store.save(this, script)
+        unsaved = false
+        panel?.render()
+        say(getString(R.string.panel_saved))
+    }
+
+    private fun draft(): Script? {
+        val loadedId = Store.loadedId(this)
+        if (draft?.id != loadedId) {
+            draft = Store.find(this, loadedId)
+            unsaved = false
+        }
+        return draft
+    }
+
+    /** A dragged marker is already where it belongs, so a move skips rebuilding the markers. */
+    private fun changeDraft(changed: Script, redrawMarkers: Boolean = true) {
+        draft = changed
+        unsaved = true
+        if (redrawMarkers) refreshMarkers()
+        panel?.render()
+    }
+
+    /** Replaces the step at [index], or appends it when [index] is one past the end. */
+    private fun putStep(index: Int, step: Step) {
+        val script = draft() ?: return
+        changeDraft(
+            if (index in script.steps.indices) {
+                script.replacingStep(index, step)
+            } else {
+                script.copy(steps = script.steps + step)
+            }
+        )
     }
 
     /** Called after a size or opacity change, which needs the panel's views rebuilt. */
@@ -105,7 +162,7 @@ class ClickService : AccessibilityService(), Runner.Host {
     private fun refreshMarkers() {
         clearMarkers()
         if (panel?.visible != true) return
-        val script = Store.loaded(this) ?: return
+        val script = draft() ?: return
         val windows = getSystemService(WindowManager::class.java)
 
         script.steps.forEachIndexed { stepIndex, step ->
@@ -119,7 +176,38 @@ class ClickService : AccessibilityService(), Runner.Host {
                     // Set up front rather than after the window is added: a marker that is
                     // touchable for even one frame of a run can swallow its own gesture.
                     touchable = !runner.busy,
-                    onMoved = { moved -> movePoint(script.id, stepIndex, pointIndex, moved) },
+                    onMoved = move@{ moved ->
+                        val current = draft() ?: return@move
+                        val currentStep = current.steps.getOrNull(stepIndex) ?: return@move
+                        if (pointIndex !in currentStep.points.indices) return@move
+                        val points = currentStep.points.toMutableList().also { it[pointIndex] = moved }
+                        changeDraft(
+                            current.replacingStep(stepIndex, currentStep.copy(points = points)),
+                            redrawMarkers = false,
+                        )
+                    },
+                    // A new kind can need a different number of points. Those are placed before the
+                    // change lands, so cancelling the placing leaves the step exactly as it was.
+                    onTapped = tap@{
+                        val current = draft()?.steps?.getOrNull(stepIndex) ?: return@tap
+                        settings?.show(
+                            number = stepIndex + 1,
+                            step = current,
+                            onDone = { edited ->
+                                if (edited.placed) {
+                                    putStep(stepIndex, edited)
+                                } else {
+                                    placePoints(edited.requiredPoints) { points ->
+                                        putStep(stepIndex, edited.copy(points = points))
+                                    }
+                                }
+                            },
+                            onDelete = {
+                                val latest = draft() ?: return@show
+                                changeDraft(latest.copy(steps = latest.steps.filterIndexed { at, _ -> at != stepIndex }))
+                            },
+                        )
+                    },
                 )
                 marker.show()
                 markers += marker
@@ -142,16 +230,6 @@ class ClickService : AccessibilityService(), Runner.Host {
         else -> getColor(R.color.marker_control)
     }
 
-    private fun movePoint(scriptId: String, stepIndex: Int, pointIndex: Int, to: Pt) {
-        val script = Store.find(this, scriptId) ?: return
-        val step = script.steps.getOrNull(stepIndex) ?: return
-        if (pointIndex !in step.points.indices) return
-
-        val points = step.points.toMutableList().also { it[pointIndex] = to }
-        val steps = script.steps.toMutableList().also { it[stepIndex] = step.copy(points = points) }
-        Store.save(this, script.copy(steps = steps))
-    }
-
     // ---- placing points ----
 
     /**
@@ -159,40 +237,40 @@ class ClickService : AccessibilityService(), Runner.Host {
      * loaded it starts a new script, so the panel works on its own from a fresh install.
      */
     fun addTapStep() {
-        val script = Store.loaded(this)
+        val script = draft()
             ?: Store.create(this, getString(R.string.scripts_default_name, Store.all(this).size + 1)).also {
                 Store.setLoadedId(this, it.id)
-                panel?.render()
             }
-        placePoints(script.id, script.steps.size, Step(kind = Kind.TAP))
+        val tap = Step(kind = Kind.TAP)
+        placePoints(tap.requiredPoints) { points -> putStep(script.steps.size, tap.copy(points = points)) }
     }
 
+    /**
+     * Placing from the app's own step editor. That editor has no Save button, so this one writes
+     * straight to disk instead of into the draft.
+     */
     fun placeStepPoints(scriptId: String, stepIndex: Int) {
         val step = Store.find(this, scriptId)?.steps?.getOrNull(stepIndex) ?: return
-        placePoints(scriptId, stepIndex, step)
+        placePoints(step.requiredPoints) { points ->
+            val script = Store.find(this, scriptId) ?: return@placePoints
+            val current = script.steps.getOrNull(stepIndex) ?: return@placePoints
+            Store.save(this, script.replacingStep(stepIndex, current.copy(points = points)))
+            if (scriptId == Store.loadedId(this)) refresh()
+        }
     }
 
-    private fun placePoints(scriptId: String, stepIndex: Int, step: Step) {
+    private fun placePoints(count: Int, onPlaced: (List<Pt>) -> Unit) {
         if (!Grants.overlay(this)) {
             say(getString(R.string.step_place_blocked))
             return
         }
-        val started = capture?.collect(step.requiredPoints) { points ->
-            if (points != null) writePoints(scriptId, stepIndex, step, points)
+        val started = capture?.collect(count) { points ->
+            if (points != null) {
+                onPlaced(points)
+                say(resources.getQuantityString(R.plurals.capture_saved, points.size, points.size))
+            }
         } ?: false
         if (!started) say(getString(R.string.capture_busy))
-    }
-
-    private fun writePoints(scriptId: String, stepIndex: Int, step: Step, points: List<Pt>) {
-        val script = Store.find(this, scriptId) ?: return
-        val steps = script.steps.toMutableList()
-        val placed = step.copy(points = points)
-        if (stepIndex in steps.indices) steps[stepIndex] = placed else steps.add(placed)
-
-        Store.save(this, script.copy(steps = steps))
-        say(resources.getQuantityString(R.plurals.capture_saved, points.size, points.size))
-        refreshMarkers()
-        panel?.render()
     }
 
     // ---- running ----
@@ -202,7 +280,7 @@ class ClickService : AccessibilityService(), Runner.Host {
     }
 
     fun startRun() {
-        val script = Store.loaded(this)
+        val script = draft()
         if (script == null) {
             say(getString(R.string.run_no_script))
             return
@@ -261,7 +339,7 @@ class ClickService : AccessibilityService(), Runner.Host {
     }
 
     override fun dispatch(step: Step, onDone: (Boolean) -> Unit): Boolean {
-        val gesture = Gestures.build(step) ?: return false
+        val gesture = Gestures.build(step, dpf(6f).toFloat()) ?: return false
         return dispatchGesture(
             gesture,
             object : GestureResultCallback() {
@@ -308,11 +386,13 @@ class ClickService : AccessibilityService(), Runner.Host {
     private fun teardown() {
         runner.stop()
         capture?.cancel()
+        settings?.close()
         clearMarkers()
         panel?.hide()
         Notifications.clearRunning(this)
         panel = null
         capture = null
+        settings = null
         instance = null
     }
 }

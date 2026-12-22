@@ -1,6 +1,7 @@
 package dev.todor.fassistantclick.ui
 
 import android.os.Bundle
+import android.widget.CheckBox
 import android.widget.Toast
 import dev.todor.fassistantclick.ClickService
 import dev.todor.fassistantclick.R
@@ -47,7 +48,6 @@ class StepEditorActivity : SubScreen() {
                 Kind.entries.indexOf(step.kind),
             ) { picked ->
                 update { it.withKind(Kind.entries[picked]) }
-                ClickService.instance?.refresh()
                 render()
             }
         )
@@ -70,6 +70,21 @@ class StepEditorActivity : SubScreen() {
                 update { it.copy(delayMs = value) }
             }
         )
+
+        content.addView(
+            numberField(getString(R.string.step_settings_repetitions_hint), step.repetitions.toLong()) { value ->
+                update { it.copy(repetitions = value.toInt().coerceAtLeast(1)) }
+            }
+        )
+
+        content.addView(
+            CheckBox(this).apply {
+                text = getString(R.string.step_settings_randomise)
+                isChecked = step.randomise
+                setOnCheckedChangeListener { _, checked -> update { it.copy(randomise = checked) } }
+            }
+        )
+        content.addView(caption(getString(R.string.step_settings_randomise_hint)))
 
         if (step.kind == Kind.MULTI_TAP) {
             content.addView(
@@ -117,8 +132,8 @@ class StepEditorActivity : SubScreen() {
     private fun update(transform: (Step) -> Step) {
         val script = Store.find(this, scriptId) ?: return
         val current = script.steps.getOrNull(stepIndex) ?: return
-        val steps = script.steps.toMutableList().also { it[stepIndex] = transform(current) }
-        Store.save(this, script.copy(steps = steps))
+        Store.save(this, script.replacingStep(stepIndex, transform(current)))
+        if (Store.loadedId(this) == scriptId) ClickService.instance?.refresh()
     }
 
     private fun deleteStep() {

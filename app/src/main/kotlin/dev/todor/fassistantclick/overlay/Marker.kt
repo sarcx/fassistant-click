@@ -29,6 +29,7 @@ internal class Marker(
     start: Pt,
     touchable: Boolean,
     private val onMoved: (Pt) -> Unit,
+    private val onTapped: () -> Unit,
 ) {
     private val size = context.dpf(44f * Prefs.markerSize(context) / 100f)
     private val slop = context.dpf(4f)
@@ -107,7 +108,10 @@ internal class Marker(
 
                 MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
                     point = Pt(params.x + size / 2f, params.y + size / 2f)
-                    if (dragged) onMoved(point)
+                    when {
+                        dragged -> onMoved(point)
+                        event.actionMasked == MotionEvent.ACTION_UP -> onTapped()
+                    }
                     true
                 }
 

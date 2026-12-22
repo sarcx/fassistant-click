@@ -84,6 +84,22 @@
     <string name="step_place_blocked">Turn on both permissions first — the panel and the points are overlay windows.</string>
     <string name="step_delete">Delete this step</string>
 
+    <!-- Step settings, opened by tapping a marker -->
+    <string name="step_settings_title">Step %1$d settings</string>
+    <string name="step_settings_delay">Delay</string>
+    <string name="step_settings_delay_hint">How long to wait before the next step</string>
+    <string name="step_settings_repetitions">Repetitions</string>
+    <string name="step_settings_repetitions_hint">How many times to do this step in a row</string>
+    <string name="step_settings_hold">Hold time</string>
+    <string name="step_settings_hold_hint">How long the finger stays down</string>
+    <string name="step_settings_duration">Duration</string>
+    <string name="step_settings_duration_hint">How long the gesture takes</string>
+    <string name="step_settings_fingers_hint">How many fingers tap at the same time</string>
+    <string name="step_settings_randomise">Randomise</string>
+    <string name="step_settings_randomise_hint">Moves each touch a few pixels and varies the timing a little, so no two are exactly the same.</string>
+    <string name="unit_ms">ms</string>
+    <string name="unit_times">times</string>
+
     <!-- Placing points -->
     <string name="capture_hint">Tap point %1$d of %2$d</string>
     <string name="capture_sub">Switch to the app you want to automate, then tap where the gesture belongs.</string>
@@ -98,6 +114,9 @@
     <string name="panel_add_tap">Add tap</string>
     <string name="panel_app">App</string>
     <string name="panel_hide">Hide</string>
+    <string name="panel_back">Back</string>
+    <string name="panel_save">Save</string>
+    <string name="panel_saved">Saved.</string>
 
     <!-- Refusals and outcomes -->
     <string name="run_no_script">Load a script first.</string>
@@ -147,6 +166,7 @@
     <string name="common_cancel">Cancel</string>
     <string name="common_save">Save</string>
     <string name="common_delete">Delete</string>
+    <string name="common_done">Done</string>
     <!-- Counts that can legitimately be one. The rest of the %d strings in this file are
          either always plural (stroke limits) or not counts at all ("Step 3 sits under..."). -->
     <plurals name="scripts_step_count">

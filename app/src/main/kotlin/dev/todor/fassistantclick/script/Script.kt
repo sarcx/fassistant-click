@@ -25,6 +25,10 @@ data class Step(
     val durationMs: Long = Kind.TAP.defaultDurationMs,
     val delayMs: Long = 300L,
     val fingers: Int = 2,
+    /** How many times in a row the step runs before the script moves on. */
+    val repetitions: Int = 1,
+    /** Nudges each touch a few pixels and varies the timing, so no two runs are identical. */
+    val randomise: Boolean = false,
 ) {
     val requiredPoints: Int get() = if (kind.fixedPoints == 0) fingers else kind.fixedPoints
 
@@ -58,4 +62,6 @@ data class Script(
     val createdAt: Long = System.currentTimeMillis(),
 ) {
     val forever: Boolean get() = repeats <= 0
+
+    fun replacingStep(index: Int, step: Step) = copy(steps = steps.toMutableList().also { it[index] = step })
 }

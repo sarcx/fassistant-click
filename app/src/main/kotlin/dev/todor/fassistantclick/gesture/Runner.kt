@@ -4,6 +4,7 @@ import android.os.Handler
 import android.os.Looper
 import dev.todor.fassistantclick.script.Script
 import dev.todor.fassistantclick.script.Step
+import kotlin.random.Random
 
 /**
  * Walks a script: countdown, then one gesture at a time, waiting each step's own delay before
@@ -41,6 +42,9 @@ class Runner(private val host: Host) {
     var countdownLeft = 0
         private set
 
+    /** How many times the current step has already run in a row. */
+    private var repeated = 0
+
     /** A gesture cannot be interrupted once dispatched, so a pause lands at the next boundary. */
     var pausePending = false
         private set
@@ -53,6 +57,7 @@ class Runner(private val host: Host) {
         script = toRun
         pass = 1
         stepIndex = 0
+        repeated = 0
         pausePending = false
 
         countdownLeft = ((toRun.countdownMs + 999L) / 1000L).toInt()
@@ -133,10 +138,14 @@ class Runner(private val host: Host) {
 
         // Advance first, so a pause leaves stepIndex on the step that has *not* run yet —
         // otherwise resuming would repeat the step the pause interrupted.
-        if (!advance(current)) {
-            reset()
-            host.onRunnerFinished()
-            return
+        repeated++
+        if (repeated >= justRan.repetitions) {
+            repeated = 0
+            if (!advance(current)) {
+                reset()
+                host.onRunnerFinished()
+                return
+            }
         }
 
         if (pausePending) {
@@ -146,7 +155,9 @@ class Runner(private val host: Host) {
             return
         }
 
-        handler.postDelayed(stepTick, justRan.delayMs.coerceAtLeast(0L))
+        val delay = justRan.delayMs.coerceAtLeast(0L)
+        val jittered = if (justRan.randomise) (delay * Random.nextDouble(0.85, 1.15)).toLong() else delay
+        handler.postDelayed(stepTick, jittered)
     }
 
     /** Moves to the next step, wrapping into the next pass, and says whether there is one. */
@@ -164,6 +175,7 @@ class Runner(private val host: Host) {
         state = State.IDLE
         pass = 0
         stepIndex = 0
+        repeated = 0
         countdownLeft = 0
         pausePending = false
         host.onRunnerChanged()

@@ -94,6 +94,8 @@ object Store {
                     put("durationMs", step.durationMs)
                     put("delayMs", step.delayMs)
                     put("fingers", step.fingers)
+                    put("repetitions", step.repetitions)
+                    put("randomise", step.randomise)
                     put("points", JSONArray().apply {
                         step.points.forEach { point ->
                             put(JSONObject().apply {
@@ -123,7 +125,9 @@ object Store {
                     durationMs = step.optLong("durationMs", 60L),
                     delayMs = step.optLong("delayMs", 300L),
                     fingers = step.optInt("fingers", 2),
-                    points = (0 until points.length()).map { at ->
+                    repetitions = step.optInt("repetitions", 1).coerceAtLeast(1),
+                    randomise = step.optBoolean("randomise", false),
+                    points =(0 until points.length()).map { at ->
                         val point = points.getJSONObject(at)
                         Pt(point.getDouble("x").toFloat(), point.getDouble("y").toFloat())
                     },
