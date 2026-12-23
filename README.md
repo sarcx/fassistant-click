@@ -92,9 +92,10 @@ tools/setup-phone.sh         # installs and clears both gates over adb
 signing key the build still works, signed with the local debug key — it just cannot produce an APK
 that upgrades an installed copy in place.
 
-Then, on the phone: **Manage scripts**, make one, add a step, and **Place points on screen** — the
-app steps aside so you can switch to whatever you are automating and tap where the gesture
-belongs. **Show the panel**, drag it clear of your points, and press Start.
+Then, on the phone: **Show the panel**, open whatever you are automating and press **+**. Each
+new tap starts in the middle of the screen; drag it to where it belongs, and tap it for its
+settings. The gear lists every step, to open or reorder. Press ✓ to save the script under a
+name, drag the panel clear of your points, and press Start.
 
 Scripts live as one JSON file each under `files/scripts/`, readable with
 `adb shell run-as dev.todor.fassistantclick`.

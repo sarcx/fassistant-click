@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.1.11
+
+The "Tap point 1 of 1" hint is gone, because it covered the screen. Pressing + now puts the new
+tap straight in the middle of the screen, and you drag it to where it belongs. Switching a step to
+a type that needs more points, such as a swipe, puts those points around the middle too. The
+"Place points on screen" buttons in the app are gone for the same reason.
+
+The gear on the panel now opens a list of every step in the script. Tap a step to open its
+settings, or use the arrows to move it up or down. Changes there are unsaved until you press ✓,
+like any other change on the screen. To open the app itself, use the "Open the app" button at the
+bottom of the list.
+
 ## 0.1.10
 
 The step numbers on the screen now fill their markers instead of sitting small at the top, so

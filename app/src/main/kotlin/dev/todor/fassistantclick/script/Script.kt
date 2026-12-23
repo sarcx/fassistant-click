@@ -57,6 +57,23 @@ data class Step(
     }
 
     /**
+     * Fills in missing points around the middle of a [width] by [height] screen, for dragging into
+     * place from there. A tap lands dead centre. A step that already has its points is unchanged.
+     */
+    fun laidOut(width: Int, height: Int): Step {
+        if (!kind.touch || points.size == requiredPoints) return this
+        val centreX = width / 2f
+        val centreY = height / 2f
+        val gap = width / 5f
+        val spread = when (kind) {
+            Kind.SWIPE -> listOf(Pt(centreX - gap, centreY), Pt(centreX + gap, centreY))
+            Kind.CURVE -> listOf(Pt(centreX - gap, centreY), Pt(centreX, centreY - gap), Pt(centreX + gap, centreY))
+            else -> List(requiredPoints) { Pt(centreX + (it - (requiredPoints - 1) / 2f) * gap / 2f, centreY) }
+        }
+        return copy(points = spread)
+    }
+
+    /**
      * Keeps [points] and [fingers] consistent with a newly chosen [kind], because a swipe's two
      * points are not a curve's three and a stale list would silently produce the wrong gesture.
      */

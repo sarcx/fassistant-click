@@ -13,12 +13,12 @@ import android.widget.EditText
 import android.widget.Toast
 import dev.todor.fassistantclick.gesture.Gestures
 import dev.todor.fassistantclick.gesture.Runner
-import dev.todor.fassistantclick.overlay.Capture
 import dev.todor.fassistantclick.overlay.Marker
 import dev.todor.fassistantclick.overlay.OVERLAY_ACCENT
 import dev.todor.fassistantclick.overlay.OVERLAY_INK
 import dev.todor.fassistantclick.overlay.OverlayDialog
 import dev.todor.fassistantclick.overlay.Panel
+import dev.todor.fassistantclick.overlay.StepList
 import dev.todor.fassistantclick.overlay.StepSettings
 import dev.todor.fassistantclick.overlay.overlayPill
 import dev.todor.fassistantclick.script.Apps
@@ -29,6 +29,7 @@ import dev.todor.fassistantclick.script.Step
 import dev.todor.fassistantclick.script.Store
 import dev.todor.fassistantclick.ui.MainActivity
 import dev.todor.fassistantclick.ui.dpf
+import dev.todor.fassistantclick.ui.laidOut
 
 const val TAG = "fclick"
 
@@ -50,9 +51,9 @@ class ClickService : AccessibilityService(), Runner.Host {
     val runner = Runner(this)
 
     private var panel: Panel? = null
-    private var capture: Capture? = null
     private var settings: StepSettings? = null
     private var namePrompt: OverlayDialog? = null
+    private var stepList: StepList? = null
     private val markers = mutableListOf<Marker>()
 
     /** The loaded script as edited on screen. Only [save] writes it to disk. */
@@ -71,9 +72,17 @@ class ClickService : AccessibilityService(), Runner.Host {
         super.onServiceConnected()
         instance = this
         panel = Panel(this)
-        capture = Capture(this)
         settings = StepSettings(this)
         namePrompt = OverlayDialog(this)
+        stepList = StepList(
+            context = this,
+            onEdit = ::editStep,
+            onMove = ::moveStep,
+            onOpenApp = {
+                stepList?.close()
+                openApp()
+            },
+        )
         // The two ceilings, on this phone, once — so a puzzling refusal later has a number to
         // check it against.
         Log.i(TAG, "connected: maxStrokes=${Gestures.maxStrokes} maxDurationMs=${Gestures.maxDurationMs}")
@@ -123,6 +132,7 @@ class ClickService : AccessibilityService(), Runner.Host {
         unsaved = false
         refreshMarkers()
         panel?.render()
+        stepList?.update(draft())
     }
 
     /** Asks for the name first, filled in with the current one. A blank name keeps it. */
@@ -168,7 +178,9 @@ class ClickService : AccessibilityService(), Runner.Host {
         if (fresh) return draft
         val loadedId = Store.loadedId(this)
         if (draft?.id != loadedId) {
+            // A step saved without its points, by an older version, gets them in the middle.
             draft = Store.find(this, loadedId)
+                ?.let { script -> script.copy(steps = script.steps.map { laidOut(it) }) }
             unsaved = false
         }
         return draft
@@ -180,6 +192,35 @@ class ClickService : AccessibilityService(), Runner.Host {
         unsaved = true
         if (redrawMarkers) refreshMarkers()
         panel?.render()
+        stepList?.update(changed)
+    }
+
+    /** Opened from a step's marker or from the step list. */
+    private fun editStep(stepIndex: Int) {
+        val current = draft()?.steps?.getOrNull(stepIndex) ?: return
+        settings?.show(
+            number = stepIndex + 1,
+            step = current,
+            // A new kind can need more points than the step had. They start in the middle.
+            onDone = { edited -> putStep(stepIndex, laidOut(edited)) },
+            onDelete = {
+                val latest = draft() ?: return@show
+                changeDraft(latest.copy(steps = latest.steps.filterIndexed { at, _ -> at != stepIndex }))
+            },
+        )
+    }
+
+    private fun moveStep(from: Int, to: Int) {
+        val script = draft() ?: return
+        if (from !in script.steps.indices || to !in script.steps.indices) return
+        val steps = script.steps.toMutableList()
+        steps.add(to, steps.removeAt(from))
+        changeDraft(script.copy(steps = steps))
+    }
+
+    /** The panel's gear: every step of the loaded script, to open and reorder. */
+    fun showSteps() {
+        stepList?.show(draft())
     }
 
     /** Replaces the step at [index], or appends it when [index] is one past the end. */
@@ -241,28 +282,7 @@ class ClickService : AccessibilityService(), Runner.Host {
                             redrawMarkers = false,
                         )
                     },
-                    // A new kind can need a different number of points. Those are placed before the
-                    // change lands, so cancelling the placing leaves the step exactly as it was.
-                    onTapped = tap@{
-                        val current = draft()?.steps?.getOrNull(stepIndex) ?: return@tap
-                        settings?.show(
-                            number = stepIndex + 1,
-                            step = current,
-                            onDone = { edited ->
-                                if (edited.placed) {
-                                    putStep(stepIndex, edited)
-                                } else {
-                                    placePoints(edited.requiredPoints) { points ->
-                                        putStep(stepIndex, edited.copy(points = points))
-                                    }
-                                }
-                            },
-                            onDelete = {
-                                val latest = draft() ?: return@show
-                                changeDraft(latest.copy(steps = latest.steps.filterIndexed { at, _ -> at != stepIndex }))
-                            },
-                        )
-                    },
+                    onTapped = { editStep(stepIndex) },
                 )
                 marker.show()
                 markers += marker
@@ -294,17 +314,15 @@ class ClickService : AccessibilityService(), Runner.Host {
         else -> getColor(R.color.marker_control)
     }
 
-    // ---- placing points ----
+    // ---- adding steps ----
 
     /**
-     * The panel's one editing shortcut: append a tap and go straight to placing it. With nothing
-     * loaded it starts a new script in memory, so the panel works on its own from a fresh
-     * install. Nothing reaches the disk until Save.
+     * The panel's one editing shortcut: append a tap in the middle of the screen, ready to drag.
+     * With nothing loaded it starts a new script in memory, so the panel works on its own from a
+     * fresh install. Nothing reaches the disk until Save.
      */
     fun addTapStep() {
-        val script = draftOrNew()
-        val tap = Step(kind = Kind.TAP)
-        placePoints(tap.requiredPoints) { points -> putStep(script.steps.size, tap.copy(points = points)) }
+        putStep(draftOrNew().steps.size, laidOut(Step(kind = Kind.TAP)))
     }
 
     /** Appends a step that presses Android's Back button. It needs no placing. */
@@ -318,34 +336,6 @@ class ClickService : AccessibilityService(), Runner.Host {
     ).also {
         draft = it
         fresh = true
-    }
-
-    /**
-     * Placing from the app's own step editor. That editor has no Save button, so this one writes
-     * straight to disk instead of into the draft.
-     */
-    fun placeStepPoints(scriptId: String, stepIndex: Int) {
-        val step = Store.find(this, scriptId)?.steps?.getOrNull(stepIndex) ?: return
-        placePoints(step.requiredPoints) { points ->
-            val script = Store.find(this, scriptId) ?: return@placePoints
-            val current = script.steps.getOrNull(stepIndex) ?: return@placePoints
-            Store.save(this, script.replacingStep(stepIndex, current.copy(points = points)))
-            if (scriptId == Store.loadedId(this)) refresh()
-        }
-    }
-
-    private fun placePoints(count: Int, onPlaced: (List<Pt>) -> Unit) {
-        if (!Grants.overlay(this)) {
-            say(getString(R.string.step_place_blocked))
-            return
-        }
-        val started = capture?.collect(count) { points ->
-            if (points != null) {
-                onPlaced(points)
-                say(resources.getQuantityString(R.plurals.capture_saved, points.size, points.size))
-            }
-        } ?: false
-        if (!started) say(getString(R.string.capture_busy))
     }
 
     // ---- running ----
@@ -475,16 +465,16 @@ class ClickService : AccessibilityService(), Runner.Host {
 
     private fun teardown() {
         runner.stop()
-        capture?.cancel()
         settings?.close()
         namePrompt?.close()
+        stepList?.close()
         clearMarkers()
         panel?.hide()
         Notifications.clearRunning(this)
         panel = null
-        capture = null
         settings = null
         namePrompt = null
+        stepList = null
         instance = null
     }
 }

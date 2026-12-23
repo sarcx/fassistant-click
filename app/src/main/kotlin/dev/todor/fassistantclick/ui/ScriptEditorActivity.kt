@@ -52,7 +52,7 @@ class ScriptEditorActivity : SubScreen() {
 
         content.addView(
             button(getString(R.string.editor_add_step)) {
-                save(script.copy(steps = script.steps + Step(kind = Kind.TAP)))
+                save(script.copy(steps = script.steps + laidOut(Step(kind = Kind.TAP))))
                 render()
             }
         )
@@ -98,9 +98,6 @@ class ScriptEditorActivity : SubScreen() {
                         )
                     }
                 )
-                if (step.kind.touch) {
-                    addView(smallButton(getString(R.string.step_place)) { place(index) })
-                }
                 if (index > 0) {
                     addView(smallButton(getString(R.string.editor_up)) { swap(script, index, index - 1) })
                 }
@@ -136,17 +133,6 @@ class ScriptEditorActivity : SubScreen() {
         if (script == null) return
         Store.save(this, script)
         if (Store.loadedId(this) == script.id) ClickService.instance?.refresh()
-    }
-
-    /** Placing a point means aiming at another app, so the editor gets out of the way. */
-    private fun place(index: Int) {
-        val service = ClickService.instance
-        if (service == null) {
-            Toast.makeText(this, R.string.run_service_off, Toast.LENGTH_SHORT).show()
-            return
-        }
-        service.placeStepPoints(scriptId, index)
-        moveTaskToBack(true)
     }
 
     private fun run() {

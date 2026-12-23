@@ -25,7 +25,7 @@ private const val ICON_PAUSE = "⏸︎"
 private const val ICON_RESUME = "▶︎"
 private const val ICON_BACK = "↩︎"
 private const val ICON_SAVE = "✓"
-private const val ICON_APP = "⚙︎"
+private const val ICON_STEPS = "⚙︎"
 private const val ICON_HIDE = "✕"
 
 /**
@@ -150,7 +150,7 @@ internal class Panel(private val service: ClickService) {
             )
             addView(iconButton(ICON_BACK, R.string.panel_back, scale) { service.addBackStep() })
             addView(iconButton(ICON_SAVE, R.string.panel_save, scale) { service.save() }.also { save = it })
-            addView(iconButton(ICON_APP, R.string.panel_app, scale) { service.openApp() })
+            addView(iconButton(ICON_STEPS, R.string.panel_steps, scale) { service.showSteps() })
             addView(iconButton(ICON_HIDE, R.string.panel_hide, scale) { service.hidePanel() })
             attachDragging(grip)
             // So bounds() has a usable answer if Start is pressed before the first layout pass.

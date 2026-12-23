@@ -37,7 +37,7 @@
     <!-- Scripts -->
     <string name="scripts_title">Scripts</string>
     <string name="scripts_new">New script</string>
-    <string name="scripts_empty">No scripts yet. Make one, then place its points on the screen.</string>
+    <string name="scripts_empty">No scripts yet. Make one here, or press + on the panel.</string>
     <string name="scripts_load">Load</string>
     <string name="scripts_loaded">Loaded</string>
     <string name="scripts_edit">Edit</string>
@@ -51,7 +51,7 @@
     <!-- Editor -->
     <string name="editor_steps">Steps</string>
     <string name="editor_add_step">Add a step</string>
-    <string name="editor_empty">No steps yet. Add one, then place it on the screen.</string>
+    <string name="editor_empty">No steps yet. Each new one starts in the middle of the screen, ready to drag into place.</string>
     <string name="editor_run">Run</string>
     <string name="editor_repeats">Repeats</string>
     <string name="editor_repeats_forever">Forever</string>
@@ -83,8 +83,7 @@
     <string name="step_delay">Wait after this step, in ms</string>
     <string name="step_fingers">Fingers</string>
     <string name="step_points">Points</string>
-    <string name="step_place">Place points on screen</string>
-    <string name="step_place_blocked">Turn on both permissions first — the panel and the points are overlay windows.</string>
+    <string name="step_points_hint">New points start in the middle of the screen. Drag their markers to where the gesture belongs.</string>
     <string name="step_delete">Delete this step</string>
     <string name="step_choose_app">Choose an app</string>
 
@@ -108,11 +107,6 @@
     <string name="unit_ms">ms</string>
     <string name="unit_times">times</string>
 
-    <!-- Placing points -->
-    <string name="capture_hint">Tap point %1$d of %2$d</string>
-    <string name="capture_sub">Switch to the app you want to automate, then tap where the gesture belongs.</string>
-    <string name="capture_cancel">Cancel</string>
-    <string name="capture_busy">Already placing points.</string>
 
     <!-- Panel -->
     <string name="panel_start">Start</string>
@@ -120,12 +114,20 @@
     <string name="panel_pause">Pause</string>
     <string name="panel_resume">Resume</string>
     <string name="panel_add_tap">Add tap</string>
-    <string name="panel_app">App</string>
     <string name="panel_hide">Hide</string>
+    <string name="panel_steps">Steps</string>
     <string name="panel_back">Add a Back step</string>
     <string name="panel_save">Save</string>
     <string name="panel_saved">Saved as \"%1$s\".</string>
     <string name="panel_save_title">Save as</string>
+
+    <!-- Step list, opened from the panel's gear -->
+    <string name="step_list_title">Steps</string>
+    <string name="step_list_empty">No steps yet. Press + on the panel to add a tap.</string>
+    <string name="step_list_wait">then waits %1$d ms</string>
+    <string name="step_list_up">Move up</string>
+    <string name="step_list_down">Move down</string>
+    <string name="step_list_open_app">Open the app</string>
 
     <!-- Refusals and outcomes -->
     <string name="run_no_script">Load a script first.</string>
@@ -178,18 +180,11 @@
     <string name="common_save">Save</string>
     <string name="common_delete">Delete</string>
     <string name="common_done">Done</string>
+    <string name="common_close">Close</string>
     <!-- Counts that can legitimately be one. The rest of the %d strings in this file are
          either always plural (stroke limits) or not counts at all ("Step 3 sits under..."). -->
     <plurals name="scripts_step_count">
         <item quantity="one">%1$d step</item>
         <item quantity="other">%1$d steps</item>
-    </plurals>
-    <plurals name="step_place_needs">
-        <item quantity="one">%1$s needs %2$d point on the screen.</item>
-        <item quantity="other">%1$s needs %2$d points on the screen.</item>
-    </plurals>
-    <plurals name="capture_saved">
-        <item quantity="one">Placed %1$d point.</item>
-        <item quantity="other">Placed %1$d points.</item>
     </plurals>
 </resources>

@@ -91,6 +91,8 @@ internal class OverlayDialog(private val context: Context) {
         )
     }
 
+    val showing: Boolean get() = root != null
+
     fun close() {
         root?.detachFrom(windows)
         root = null

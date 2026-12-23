@@ -3,7 +3,6 @@ package dev.todor.fassistantclick.ui
 import android.app.AlertDialog
 import android.os.Bundle
 import android.widget.CheckBox
-import android.widget.Toast
 import dev.todor.fassistantclick.ClickService
 import dev.todor.fassistantclick.R
 import dev.todor.fassistantclick.gesture.Gestures
@@ -49,7 +48,7 @@ class StepEditorActivity : SubScreen() {
                 Kind.entries.map { getString(it.labelRes) },
                 Kind.entries.indexOf(step.kind),
             ) { picked ->
-                update { it.withKind(Kind.entries[picked]) }
+                update { laidOut(it.withKind(Kind.entries[picked])) }
                 render()
             }
         )
@@ -106,16 +105,7 @@ class StepEditorActivity : SubScreen() {
 
         if (step.kind.touch) {
             content.addView(heading(getString(R.string.step_points)))
-            content.addView(
-                body(
-                    resources.getQuantityString(
-                        R.plurals.step_place_needs,
-                        step.requiredPoints,
-                        getString(step.kind.labelRes),
-                        step.requiredPoints,
-                    )
-                )
-            )
+            content.addView(body(getString(R.string.step_points_hint)))
             content.addView(
                 caption(
                     if (step.placed) {
@@ -128,7 +118,6 @@ class StepEditorActivity : SubScreen() {
                     }
                 )
             )
-            content.addView(button(getString(R.string.step_place)) { place() })
         }
 
         content.addView(spacer(20))
@@ -167,15 +156,5 @@ class StepEditorActivity : SubScreen() {
         Store.save(this, script.copy(steps = steps))
         if (Store.loadedId(this) == scriptId) ClickService.instance?.refresh()
         finish()
-    }
-
-    private fun place() {
-        val service = ClickService.instance
-        if (service == null) {
-            Toast.makeText(this, R.string.run_service_off, Toast.LENGTH_SHORT).show()
-            return
-        }
-        service.placeStepPoints(scriptId, stepIndex)
-        moveTaskToBack(true)
     }
 }

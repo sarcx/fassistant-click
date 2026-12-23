@@ -20,11 +20,16 @@ import android.widget.Spinner
 import android.widget.TextView
 import dev.todor.fassistantclick.R
 import dev.todor.fassistantclick.script.Script
+import dev.todor.fassistantclick.script.Step
 
 internal fun Context.dp(value: Int) = (value * resources.displayMetrics.density).toInt()
 
 internal fun Context.stepCount(script: Script): String =
     resources.getQuantityString(R.plurals.scripts_step_count, script.steps.size, script.steps.size)
+
+/** [Step.laidOut] on this phone's screen. */
+internal fun Context.laidOut(step: Step): Step =
+    step.laidOut(resources.displayMetrics.widthPixels, resources.displayMetrics.heightPixels)
 
 internal fun Context.dpf(value: Float) = (value * resources.displayMetrics.density).toInt()
 
