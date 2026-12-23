@@ -14,7 +14,7 @@ import dev.todor.fassistantclick.ui.dpf
 
 /**
  * Every step of the panel's script in order, opened from the panel's gear. Tapping a step opens
- * its settings on top of the list; the arrows move it up or down.
+ * its settings on top of the list; the arrows move it up or down, and ▶ runs the script from it.
  *
  * The list stays open while a step is edited, and [update] redraws it after every change, so it
  * always shows the script as it is on screen.
@@ -23,6 +23,7 @@ internal class StepList(
     private val context: Context,
     private val onEdit: (Int) -> Unit,
     private val onMove: (from: Int, to: Int) -> Unit,
+    private val onStartFrom: (Int) -> Unit,
     private val onOpenApp: () -> Unit,
 ) {
     private val dialog = OverlayDialog(context)
@@ -93,6 +94,12 @@ internal class StepList(
                             )
                         },
                         LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f),
+                    )
+                    addView(
+                        context.overlayPill("\u25B6\uFE0E", 1.2f) { onStartFrom(index) }.apply {
+                            contentDescription = context.getString(R.string.step_list_start_here)
+                            setTextColor(OVERLAY_ACCENT)
+                        }
                     )
                     addView(
                         arrow("↑", R.string.step_list_up, enabled = index > 0) { onMove(index, index - 1) }

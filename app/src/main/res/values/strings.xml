@@ -129,6 +129,7 @@
     <string name="step_list_title">Steps</string>
     <string name="step_list_empty">No steps yet. Press + on the panel to add a tap.</string>
     <string name="step_list_wait">then waits %1$d ms</string>
+    <string name="step_list_start_here">Start from this step</string>
     <string name="step_list_up">Move up</string>
     <string name="step_list_down">Move down</string>
     <string name="step_list_open_app">Open the app</string>

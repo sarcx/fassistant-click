@@ -82,6 +82,7 @@ class ClickService : AccessibilityService(), Runner.Host {
             context = this,
             onEdit = ::editStep,
             onMove = ::moveStep,
+            onStartFrom = ::startRun,
             onOpenApp = {
                 stepList?.close()
                 openApp()
@@ -211,6 +212,7 @@ class ClickService : AccessibilityService(), Runner.Host {
                 val latest = draft() ?: return@show
                 changeDraft(latest.copy(steps = latest.steps.filterIndexed { at, _ -> at != stepIndex }))
             },
+            onStartHere = { startRun(stepIndex) },
         )
     }
 
@@ -353,7 +355,7 @@ class ClickService : AccessibilityService(), Runner.Host {
 
     // ---- running ----
 
-    fun startRun() {
+    fun startRun(fromStep: Int = 0) {
         val script = draft()
         if (script == null) {
             say(getString(R.string.run_no_script))
@@ -364,7 +366,9 @@ class ClickService : AccessibilityService(), Runner.Host {
             say(problem)
             return
         }
-        runner.start(script)
+        // The list would cover the very screen the run is about to tap.
+        stepList?.close()
+        runner.start(script, fromStep)
     }
 
     fun stopRun() {

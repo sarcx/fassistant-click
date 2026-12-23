@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.1.13
+
+A script can now start from any step. Open the step list with the gear and press ▶ next to a
+step, or tap a step's marker and press ▶ in its settings. The run begins at that step. If the
+script repeats, every later pass starts from step 1 as usual. The countdown before the first step
+still applies.
+
 ## 0.1.12
 
 The panel has an eye button that hides the step markers from the screen and shows them again.

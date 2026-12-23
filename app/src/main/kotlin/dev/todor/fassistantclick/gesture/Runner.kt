@@ -59,12 +59,13 @@ class Runner(private val host: Host) {
 
     val busy: Boolean get() = state != State.IDLE
 
-    fun start(toRun: Script) {
+    /** [fromStep] is where the first pass begins. Every later pass starts at the top. */
+    fun start(toRun: Script, fromStep: Int = 0) {
         handler.removeCallbacks(countdownTick)
         handler.removeCallbacks(stepTick)
         script = toRun
         pass = 1
-        stepIndex = 0
+        stepIndex = fromStep.coerceIn(0, (toRun.steps.size - 1).coerceAtLeast(0))
         repeated = 0
         pausePending = false
 

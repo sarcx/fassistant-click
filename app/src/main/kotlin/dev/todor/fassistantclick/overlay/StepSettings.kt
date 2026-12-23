@@ -28,7 +28,8 @@ internal class StepSettings(private val context: Context) {
 
     private val dialog = OverlayDialog(context)
 
-    fun show(number: Int, step: Step, onDone: (Step) -> Unit, onDelete: () -> Unit) {
+    /** [onStartHere] runs the script from this step as it stands, without the edits made here. */
+    fun show(number: Int, step: Step, onDone: (Step) -> Unit, onDelete: () -> Unit, onStartHere: () -> Unit) {
         var edited = step
         val fields = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
 
@@ -124,6 +125,13 @@ internal class StepSettings(private val context: Context) {
                     close()
                     onDelete()
                 }.apply { setTextColor(OVERLAY_DANGER) },
+                context.overlayPill("\u25B6\uFE0E", 1f) {
+                    close()
+                    onStartHere()
+                }.apply {
+                    contentDescription = context.getString(R.string.step_list_start_here)
+                    setTextColor(OVERLAY_ACCENT)
+                },
                 dialog.spacer(),
                 context.overlayPill(context.getString(R.string.common_cancel), 1f) { close() },
                 context.overlayPill(context.getString(R.string.common_done), 1f) {
