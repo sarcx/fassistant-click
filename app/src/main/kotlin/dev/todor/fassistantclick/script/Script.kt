@@ -32,6 +32,8 @@ data class Step(
     val randomise: Boolean = true,
     /** The app an [Kind.OPEN_APP] step brings to the front. */
     val packageName: String? = null,
+    /** What the person calls the step. Empty when they never named it. */
+    val name: String = "",
 ) {
     val requiredPoints: Int get() = when {
         !kind.touch -> 0
@@ -94,7 +96,7 @@ data class Script(
     val name: String,
     val steps: List<Step> = emptyList(),
     /** Passes over [steps]. Zero means keep going until stopped. */
-    val repeats: Int = 1,
+    val repeats: Int = 0,
     val countdownMs: Long = 3_000L,
     val createdAt: Long = System.currentTimeMillis(),
 ) {

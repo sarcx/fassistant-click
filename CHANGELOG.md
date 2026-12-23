@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.1.14
+
+A script now starts over from step 1 when it reaches its end, and keeps going until you press
+Stop. This is the default for new scripts. Scripts saved before this version still run once. To
+change that, open the step list with the gear and tick "Start over when it ends", then save with
+✓. Untick it to run a script only once.
+
+Each step can have a name. Tap a step's marker and type it in the Name field at the top of its
+settings. The step list shows the name in place of the gesture type, with the type underneath.
+The markers on the screen still show the step number.
+
 ## 0.1.13
 
 A script can now start from any step. Open the step list with the gear and press ▶ next to a

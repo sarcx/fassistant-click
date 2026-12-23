@@ -58,6 +58,7 @@
     <string name="editor_repeats_hint">Number of passes, or 0 for forever</string>
     <string name="editor_countdown">Countdown before the first gesture, in ms</string>
     <string name="editor_step_line">%1$d. %2$s</string>
+    <string name="editor_step_named">%1$s (%2$s)</string>
     <string name="editor_step_detail">%1$d ms gesture, then wait %2$d ms</string>
     <string name="editor_step_placed">Placed at %1$s</string>
     <string name="editor_step_unplaced">Not placed yet</string>
@@ -89,6 +90,8 @@
 
     <!-- Step settings, opened by tapping a marker -->
     <string name="step_settings_title">Step %1$d settings</string>
+    <string name="step_settings_name">Name</string>
+    <string name="step_settings_name_hint">Optional. Shown in the step list, so you can tell the steps apart.</string>
     <string name="step_settings_delay">Delay</string>
     <string name="step_settings_delay_hint">How long to wait before the next step</string>
     <string name="step_settings_repetitions">Repetitions</string>
@@ -129,6 +132,8 @@
     <string name="step_list_title">Steps</string>
     <string name="step_list_empty">No steps yet. Press + on the panel to add a tap.</string>
     <string name="step_list_wait">then waits %1$d ms</string>
+    <string name="step_list_kind_wait">%1$s, then waits %2$d ms</string>
+    <string name="step_list_start_over">Start over when it ends</string>
     <string name="step_list_start_here">Start from this step</string>
     <string name="step_list_up">Move up</string>
     <string name="step_list_down">Move down</string>

@@ -84,7 +84,9 @@ class ScriptEditorActivity : SubScreen() {
     }
 
     private fun stepRow(script: Script, index: Int, step: Step): View = verticalLayout(0).apply {
-        addView(body(getString(R.string.editor_step_line, index + 1, getString(step.kind.labelRes))))
+        val kind = getString(step.kind.labelRes)
+        val title = if (step.name.isEmpty()) kind else getString(R.string.editor_step_named, step.name, kind)
+        addView(body(getString(R.string.editor_step_line, index + 1, title)))
         addView(caption(describe(step)))
         addView(
             horizontalLayout().apply {

@@ -1,8 +1,10 @@
 package dev.todor.fassistantclick.overlay
 
 import android.content.Context
+import android.content.res.ColorStateList
 import android.view.Gravity
 import android.view.ViewGroup
+import android.widget.CheckBox
 import android.widget.LinearLayout
 import android.widget.TextView
 import dev.todor.fassistantclick.R
@@ -15,6 +17,7 @@ import dev.todor.fassistantclick.ui.dpf
 /**
  * Every step of the panel's script in order, opened from the panel's gear. Tapping a step opens
  * its settings on top of the list; the arrows move it up or down, and ▶ runs the script from it.
+ * A tick at the top makes the script start over each time it reaches its end.
  *
  * The list stays open while a step is edited, and [update] redraws it after every change, so it
  * always shows the script as it is on screen.
@@ -24,6 +27,7 @@ internal class StepList(
     private val onEdit: (Int) -> Unit,
     private val onMove: (from: Int, to: Int) -> Unit,
     private val onStartFrom: (Int) -> Unit,
+    private val onStartOver: (Boolean) -> Unit,
     private val onOpenApp: () -> Unit,
 ) {
     private val dialog = OverlayDialog(context)
@@ -53,6 +57,18 @@ internal class StepList(
 
     private fun fill(script: Script?) {
         rows.removeAllViews()
+        if (script != null) {
+            rows.addView(
+                CheckBox(context).apply {
+                    text = context.getString(R.string.step_list_start_over)
+                    setTextColor(OVERLAY_INK)
+                    textSize = 15f
+                    buttonTintList = ColorStateList.valueOf(OVERLAY_ACCENT)
+                    isChecked = script.forever
+                    setOnCheckedChangeListener { _, checked -> onStartOver(checked) }
+                }
+            )
+        }
         val steps = script?.steps.orEmpty()
         if (steps.isEmpty()) {
             rows.addView(
@@ -79,14 +95,22 @@ internal class StepList(
                             setPadding(0, context.dpf(6f), 0, context.dpf(6f))
                             addView(
                                 TextView(context).apply {
-                                    text = context.getString(R.string.editor_step_line, index + 1, describe(step))
+                                    text = context.getString(
+                                        R.string.editor_step_line,
+                                        index + 1,
+                                        step.name.ifEmpty { describe(step) },
+                                    )
                                     setTextColor(OVERLAY_INK)
                                     textSize = 16f
                                 }
                             )
                             addView(
                                 TextView(context).apply {
-                                    text = context.getString(R.string.step_list_wait, step.delayMs)
+                                    text = if (step.name.isEmpty()) {
+                                        context.getString(R.string.step_list_wait, step.delayMs)
+                                    } else {
+                                        context.getString(R.string.step_list_kind_wait, describe(step), step.delayMs)
+                                    }
                                     setTextColor(OVERLAY_INK)
                                     alpha = 0.6f
                                     textSize = 12f

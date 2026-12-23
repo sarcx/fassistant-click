@@ -35,6 +35,7 @@ internal class StepSettings(private val context: Context) {
 
         fun fill() {
             fields.removeAllViews()
+            fields.addView(nameRow(edited.name) { edited = edited.copy(name = it) })
             fields.addView(
                 HorizontalScrollView(context).apply {
                     isHorizontalScrollBarEnabled = false
@@ -142,6 +143,7 @@ internal class StepSettings(private val context: Context) {
                     close()
                     onDone(
                         edited.copy(
+                            name = edited.name.trim(),
                             repetitions = edited.repetitions.coerceAtLeast(1),
                             durationMs = edited.durationMs.coerceIn(1L, Gestures.maxDurationMs),
                             fingers = edited.fingers.coerceIn(2, Gestures.maxStrokes),
@@ -153,6 +155,35 @@ internal class StepSettings(private val context: Context) {
     }
 
     fun close() = dialog.close()
+
+    private fun nameRow(value: String, onChange: (String) -> Unit): View =
+        LinearLayout(context).apply {
+            orientation = LinearLayout.VERTICAL
+            addView(
+                TextView(context).apply {
+                    text = context.getString(R.string.step_settings_name)
+                    setTextColor(OVERLAY_INK)
+                    textSize = 15f
+                }
+            )
+            addView(hint(context.getString(R.string.step_settings_name_hint)))
+            addView(
+                EditText(context).apply {
+                    inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_SENTENCES
+                    setSingleLine()
+                    setText(value)
+                    setTextColor(OVERLAY_INK)
+                    backgroundTintList = ColorStateList.valueOf(OVERLAY_ACCENT)
+                    addTextChangedListener(object : TextWatcher {
+                        override fun afterTextChanged(edited: Editable?) = onChange(edited?.toString().orEmpty())
+
+                        override fun beforeTextChanged(text: CharSequence?, start: Int, count: Int, after: Int) = Unit
+
+                        override fun onTextChanged(text: CharSequence?, start: Int, before: Int, count: Int) = Unit
+                    })
+                }
+            )
+        }
 
     /** An empty field keeps the old value rather than turning it into zero. */
     private fun numberRow(title: Int, hintRes: Int, unit: Int?, value: Long, onChange: (Long) -> Unit): View =

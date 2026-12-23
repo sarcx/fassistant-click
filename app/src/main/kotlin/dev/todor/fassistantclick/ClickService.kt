@@ -83,6 +83,7 @@ class ClickService : AccessibilityService(), Runner.Host {
             onEdit = ::editStep,
             onMove = ::moveStep,
             onStartFrom = ::startRun,
+            onStartOver = ::setStartOver,
             onOpenApp = {
                 stepList?.close()
                 openApp()
@@ -222,6 +223,12 @@ class ClickService : AccessibilityService(), Runner.Host {
         val steps = script.steps.toMutableList()
         steps.add(to, steps.removeAt(from))
         changeDraft(script.copy(steps = steps))
+    }
+
+    /** Unticking it runs the script once, which is all a script did before it could start over. */
+    private fun setStartOver(on: Boolean) {
+        val script = draft() ?: return
+        changeDraft(script.copy(repeats = if (on) 0 else 1), redrawMarkers = false)
     }
 
     /** The panel's gear: every step of the loaded script, to open and reorder. */

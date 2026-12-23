@@ -43,7 +43,7 @@ object Store {
             id = newId(),
             name = name,
             steps = copyOf?.steps.orEmpty(),
-            repeats = copyOf?.repeats ?: 1,
+            repeats = copyOf?.repeats ?: 0,
             countdownMs = copyOf?.countdownMs ?: 3_000L,
         )
         save(context, script)
@@ -97,6 +97,7 @@ object Store {
                     put("repetitions", step.repetitions)
                     put("randomise", step.randomise)
                     put("packageName", step.packageName)
+                    put("name", step.name)
                     put("points", JSONArray().apply {
                         step.points.forEach { point ->
                             put(JSONObject().apply {
@@ -129,6 +130,7 @@ object Store {
                     repetitions = step.optInt("repetitions", 1).coerceAtLeast(1),
                     randomise = step.optBoolean("randomise", true),
                     packageName = step.optString("packageName").ifEmpty { null },
+                    name = step.optString("name"),
                     points = (0 until points.length()).map { at ->
                         val point = points.getJSONObject(at)
                         Pt(point.getDouble("x").toFloat(), point.getDouble("y").toFloat())
