@@ -45,7 +45,7 @@ object Gestures {
             Kind.MULTI_TAP -> points.map { dot(it) }
             Kind.SWIPE -> listOf(line(points[0], points[1]))
             Kind.CURVE -> listOf(curve(points[0], points[1], points[2]))
-            Kind.OPEN_APP -> emptyList()
+            Kind.OPEN_APP, Kind.BACK -> emptyList()
         }
     }
 

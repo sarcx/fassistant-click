@@ -98,7 +98,7 @@ class ScriptEditorActivity : SubScreen() {
                         )
                     }
                 )
-                if (step.kind != Kind.OPEN_APP) {
+                if (step.kind.touch) {
                     addView(smallButton(getString(R.string.step_place)) { place(index) })
                 }
                 if (index > 0) {
@@ -112,6 +112,7 @@ class ScriptEditorActivity : SubScreen() {
     }
 
     private fun describe(step: Step): String {
+        if (step.kind == Kind.BACK) return getString(R.string.editor_step_back, step.delayMs)
         if (step.kind == Kind.OPEN_APP) {
             val app = step.packageName ?: return getString(R.string.editor_step_no_app)
             return getString(R.string.editor_step_opens, Apps.label(this, app), step.delayMs)

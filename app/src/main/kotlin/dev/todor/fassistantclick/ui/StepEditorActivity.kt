@@ -60,7 +60,7 @@ class StepEditorActivity : SubScreen() {
                 body(step.packageName?.let { Apps.label(this, it) } ?: getString(R.string.editor_step_no_app))
             )
             content.addView(button(getString(R.string.step_choose_app)) { chooseApp() })
-        } else {
+        } else if (step.kind.touch) {
             content.addView(
                 numberField(
                     getString(
@@ -104,7 +104,7 @@ class StepEditorActivity : SubScreen() {
             )
         }
 
-        if (step.kind != Kind.OPEN_APP) {
+        if (step.kind.touch) {
             content.addView(heading(getString(R.string.step_points)))
             content.addView(
                 body(

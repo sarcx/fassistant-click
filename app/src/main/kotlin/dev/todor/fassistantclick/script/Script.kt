@@ -5,15 +5,16 @@ import dev.todor.fassistantclick.R
 /**
  * Every step the app can run, and how many points on the screen each one needs.
  *
- * [fixedPoints] of 0 means the count is not fixed — [Step.fingers] decides it. [OPEN_APP] is the
- * one kind that touches nothing, so it needs no points at all.
+ * [fixedPoints] of 0 means the count is not fixed — [Step.fingers] decides it. A kind that does
+ * not [touch] the screen, such as opening an app, needs no points at all.
  */
-enum class Kind(val labelRes: Int, val fixedPoints: Int, val defaultDurationMs: Long) {
+enum class Kind(val labelRes: Int, val fixedPoints: Int, val defaultDurationMs: Long, val touch: Boolean = true) {
     TAP(R.string.kind_tap, 1, 60L),
     SWIPE(R.string.kind_swipe, 2, 300L),
     CURVE(R.string.kind_curve, 3, 400L),
     MULTI_TAP(R.string.kind_multi_tap, 0, 60L),
-    OPEN_APP(R.string.kind_open_app, 0, 0L),
+    OPEN_APP(R.string.kind_open_app, 0, 0L, touch = false),
+    BACK(R.string.kind_back, 0, 0L, touch = false),
 }
 
 /** A point in screen pixels, which is what dispatchGesture works in. */
@@ -32,24 +33,28 @@ data class Step(
     /** The app an [Kind.OPEN_APP] step brings to the front. */
     val packageName: String? = null,
 ) {
-    val requiredPoints: Int get() = when (kind) {
-        Kind.OPEN_APP -> 0
-        Kind.MULTI_TAP -> fingers
+    val requiredPoints: Int get() = when {
+        !kind.touch -> 0
+        kind == Kind.MULTI_TAP -> fingers
         else -> kind.fixedPoints
     }
 
     /** How many fingers the phone has to put down at once for this step. */
-    val strokeCount: Int get() = when (kind) {
-        Kind.OPEN_APP -> 0
-        Kind.MULTI_TAP -> fingers
+    val strokeCount: Int get() = when {
+        !kind.touch -> 0
+        kind == Kind.MULTI_TAP -> fingers
         else -> 1
     }
 
     /**
-     * Ready to run. An open-app step keeps the point of the tap it was made from, but only as a
-     * handle to tap on screen, so what it needs is an app.
+     * Ready to run. A step that does not touch the screen keeps a point only as a handle to tap on
+     * screen, so it never needs placing; an open-app step needs its app instead.
      */
-    val placed: Boolean get() = if (kind == Kind.OPEN_APP) packageName != null else points.size == requiredPoints
+    val placed: Boolean get() = when {
+        kind == Kind.OPEN_APP -> packageName != null
+        !kind.touch -> true
+        else -> points.size == requiredPoints
+    }
 
     /**
      * Keeps [points] and [fingers] consistent with a newly chosen [kind], because a swipe's two
@@ -59,8 +64,7 @@ data class Step(
         val duration = if (durationMs == kind.defaultDurationMs) newKind.defaultDurationMs else durationMs
         val kept = when (newKind) {
             kind -> points
-            Kind.OPEN_APP -> points.take(1)
-            else -> emptyList()
+            else -> if (newKind.touch) emptyList() else points.take(1)
         }
         // An app takes a moment to come up, and the next step would otherwise tap the old screen.
         val delay = if (newKind == Kind.OPEN_APP) delayMs.coerceAtLeast(2_000L) else delayMs

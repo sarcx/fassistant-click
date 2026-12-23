@@ -208,9 +208,10 @@ class ClickService : AccessibilityService(), Runner.Host {
         val windows = getSystemService(WindowManager::class.java)
 
         script.steps.forEachIndexed { stepIndex, step ->
-            // An open-app step always gets its rectangle, so there is something to tap to edit it.
-            // One that was never given a spot starts near the middle, staggered by its number.
-            val shown = if (step.kind == Kind.OPEN_APP && step.points.isEmpty()) {
+            // A step that does not touch the screen always gets its rectangle, so there is
+            // something to tap to edit it. One never given a spot starts near the middle,
+            // staggered by its number.
+            val shown = if (!step.kind.touch && step.points.isEmpty()) {
                 listOf(defaultHandle(stepIndex))
             } else {
                 step.points
@@ -225,12 +226,12 @@ class ClickService : AccessibilityService(), Runner.Host {
                     // Set up front rather than after the window is added: a marker that is
                     // touchable for even one frame of a run can swallow its own gesture.
                     touchable = !runner.busy,
-                    rectangle = step.kind == Kind.OPEN_APP,
+                    rectangle = !step.kind.touch,
                     onMoved = move@{ moved ->
                         val current = draft() ?: return@move
                         val currentStep = current.steps.getOrNull(stepIndex) ?: return@move
                         val points = when {
-                            currentStep.kind == Kind.OPEN_APP -> listOf(moved)
+                            !currentStep.kind.touch -> listOf(moved)
                             pointIndex in currentStep.points.indices ->
                                 currentStep.points.toMutableList().also { it[pointIndex] = moved }
                             else -> return@move
@@ -281,6 +282,7 @@ class ClickService : AccessibilityService(), Runner.Host {
 
     private fun markerLabel(stepIndex: Int, pointIndex: Int, step: Step) = when {
         step.kind == Kind.OPEN_APP -> "${stepIndex + 1}\u2197"
+        step.kind == Kind.BACK -> "${stepIndex + 1}\u21A9"
         step.requiredPoints > 1 -> "${stepIndex + 1}.${pointIndex + 1}"
         else -> "${stepIndex + 1}"
     }
@@ -300,15 +302,22 @@ class ClickService : AccessibilityService(), Runner.Host {
      * install. Nothing reaches the disk until Save.
      */
     fun addTapStep() {
-        val script = draft() ?: Script(
-            id = Store.newId(),
-            name = getString(R.string.scripts_default_name, Store.all(this).size + 1),
-        ).also {
-            draft = it
-            fresh = true
-        }
+        val script = draftOrNew()
         val tap = Step(kind = Kind.TAP)
         placePoints(tap.requiredPoints) { points -> putStep(script.steps.size, tap.copy(points = points)) }
+    }
+
+    /** Appends a step that presses Android's Back button. It needs no placing. */
+    fun addBackStep() {
+        putStep(draftOrNew().steps.size, Step(kind = Kind.BACK))
+    }
+
+    private fun draftOrNew(): Script = draft() ?: Script(
+        id = Store.newId(),
+        name = getString(R.string.scripts_default_name, Store.all(this).size + 1),
+    ).also {
+        draft = it
+        fresh = true
     }
 
     /**
@@ -388,7 +397,7 @@ class ClickService : AccessibilityService(), Runner.Host {
 
         script.steps.forEachIndexed { index, step ->
             val number = index + 1
-            if (step.kind == Kind.OPEN_APP) {
+            if (!step.kind.touch) {
                 if (!step.placed) return getString(R.string.run_no_app, number)
                 return@forEachIndexed
             }
@@ -409,6 +418,11 @@ class ClickService : AccessibilityService(), Runner.Host {
     }
 
     override fun dispatch(step: Step, onDone: (Boolean) -> Unit): Boolean {
+        if (step.kind == Kind.BACK) {
+            val pressed = performGlobalAction(GLOBAL_ACTION_BACK)
+            if (pressed) onDone(true)
+            return pressed
+        }
         if (step.kind == Kind.OPEN_APP) {
             val opened = step.packageName?.let { Apps.open(this, it) } == true
             if (opened) onDone(true)

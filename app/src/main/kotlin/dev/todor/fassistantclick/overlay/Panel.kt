@@ -1,6 +1,5 @@
 package dev.todor.fassistantclick.overlay
 
-import android.accessibilityservice.AccessibilityService
 import android.annotation.SuppressLint
 import android.graphics.Rect
 import android.graphics.Typeface
@@ -149,9 +148,7 @@ internal class Panel(private val service: ClickService) {
                 iconButton(ICON_PAUSE, R.string.panel_pause, scale) { service.togglePause() }
                     .also { pauseResume = it }
             )
-            addView(iconButton(ICON_BACK, R.string.panel_back, scale) {
-                service.performGlobalAction(AccessibilityService.GLOBAL_ACTION_BACK)
-            })
+            addView(iconButton(ICON_BACK, R.string.panel_back, scale) { service.addBackStep() })
             addView(iconButton(ICON_SAVE, R.string.panel_save, scale) { service.save() }.also { save = it })
             addView(iconButton(ICON_APP, R.string.panel_app, scale) { service.openApp() })
             addView(iconButton(ICON_HIDE, R.string.panel_hide, scale) { service.hidePanel() })

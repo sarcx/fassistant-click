@@ -33,10 +33,11 @@ difference between them is entirely how the strokes are laid out in time and spa
 | Curved swipe | 3 | 1 | one path with a `quadTo` through the middle point |
 | Taps at once | *n* | *n* | one zero-length path per point, all starting at t=0 |
 
-One step is not a gesture at all: **Open app** starts the chosen app, or brings it to the front,
-through its launcher intent. It touches nothing, so it needs no points. On screen it is a small
-rectangle rather than a circle, there only so there is something to tap to edit it and to drag out
-of the way.
+Two steps are not gestures at all. **Back** presses Android's Back button through
+`performGlobalAction`. **Open app** starts the chosen app, or brings it to the front, through its
+launcher intent. Neither touches anything, so neither needs points. On screen each is a small
+rectangle rather than a circle, there only so there is something to tap to edit it and to drag
+out of the way.
 
 Repeat count is a queue of gestures with each step's own delay between them. The two ceilings —
 how many strokes one gesture may hold and how long it may last — are read from

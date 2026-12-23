@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.1.9
+
+↩ on the panel no longer presses Back right away. It adds a **Back** step to the script, and the
+run presses Android's Back button when it gets there. Like Open app, a Back step shows as a
+small rectangle, marked with ↩, that never touches the screen. Tap it to change its delay or
+delete it. Back is also in the list of step types.
+
 ## 0.1.8
 
 An Open app step now always has its own marker on the screen: a small rectangle with the step

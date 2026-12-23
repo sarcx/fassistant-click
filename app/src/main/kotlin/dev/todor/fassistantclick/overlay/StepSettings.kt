@@ -81,7 +81,7 @@ internal class StepSettings(private val context: Context) {
                 ) { edited = edited.copy(repetitions = it.toInt()) }
             )
             val tapLike = edited.kind == Kind.TAP || edited.kind == Kind.MULTI_TAP
-            if (edited.kind != Kind.OPEN_APP) {
+            if (edited.kind.touch) {
                 fields.addView(
                     numberRow(
                         if (tapLike) R.string.step_settings_hold else R.string.step_settings_duration,
