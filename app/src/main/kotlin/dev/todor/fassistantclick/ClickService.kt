@@ -3,17 +3,24 @@ package dev.todor.fassistantclick
 import android.accessibilityservice.AccessibilityService
 import android.accessibilityservice.GestureDescription
 import android.content.Intent
+import android.content.res.ColorStateList
 import android.graphics.Rect
+import android.text.InputType
 import android.util.Log
 import android.view.WindowManager
 import android.view.accessibility.AccessibilityEvent
+import android.widget.EditText
 import android.widget.Toast
 import dev.todor.fassistantclick.gesture.Gestures
 import dev.todor.fassistantclick.gesture.Runner
 import dev.todor.fassistantclick.overlay.Capture
 import dev.todor.fassistantclick.overlay.Marker
+import dev.todor.fassistantclick.overlay.OVERLAY_ACCENT
+import dev.todor.fassistantclick.overlay.OVERLAY_INK
+import dev.todor.fassistantclick.overlay.OverlayDialog
 import dev.todor.fassistantclick.overlay.Panel
 import dev.todor.fassistantclick.overlay.StepSettings
+import dev.todor.fassistantclick.overlay.overlayPill
 import dev.todor.fassistantclick.script.Apps
 import dev.todor.fassistantclick.script.Kind
 import dev.todor.fassistantclick.script.Pt
@@ -45,10 +52,14 @@ class ClickService : AccessibilityService(), Runner.Host {
     private var panel: Panel? = null
     private var capture: Capture? = null
     private var settings: StepSettings? = null
+    private var namePrompt: OverlayDialog? = null
     private val markers = mutableListOf<Marker>()
 
     /** The loaded script as edited on screen. Only [save] writes it to disk. */
     private var draft: Script? = null
+
+    /** True while [draft] is a script started from the panel that has never been saved. */
+    private var fresh = false
 
     /** True while the screen shows edits that [save] has not written yet. */
     var unsaved = false
@@ -62,6 +73,7 @@ class ClickService : AccessibilityService(), Runner.Host {
         panel = Panel(this)
         capture = Capture(this)
         settings = StepSettings(this)
+        namePrompt = OverlayDialog(this)
         // The two ceilings, on this phone, once — so a puzzling refusal later has a number to
         // check it against.
         Log.i(TAG, "connected: maxStrokes=${Gestures.maxStrokes} maxDurationMs=${Gestures.maxDurationMs}")
@@ -107,24 +119,53 @@ class ClickService : AccessibilityService(), Runner.Host {
      */
     fun refresh() {
         draft = null
+        fresh = false
         unsaved = false
         refreshMarkers()
         panel?.render()
     }
 
+    /** Asks for the name first, filled in with the current one. A blank name keeps it. */
     fun save() {
         val script = draft()
         if (script == null) {
             say(getString(R.string.run_no_script))
             return
         }
-        Store.save(this, script)
-        unsaved = false
-        panel?.render()
-        say(getString(R.string.panel_saved))
+        val prompt = namePrompt ?: return
+        val name = EditText(this).apply {
+            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_SENTENCES
+            setSingleLine()
+            setText(script.name)
+            setSelectAllOnFocus(true)
+            setTextColor(OVERLAY_INK)
+            backgroundTintList = ColorStateList.valueOf(OVERLAY_ACCENT)
+        }
+        prompt.show(
+            title = getString(R.string.panel_save_title),
+            body = name,
+            buttons = listOf(
+                prompt.spacer(),
+                overlayPill(getString(R.string.common_cancel), 1f) { prompt.close() },
+                overlayPill(getString(R.string.common_save), 1f) {
+                    prompt.close()
+                    val latest = draft() ?: return@overlayPill
+                    val saved = latest.copy(name = name.text.toString().trim().ifEmpty { latest.name })
+                    Store.save(this, saved)
+                    Store.setLoadedId(this, saved.id)
+                    draft = saved
+                    fresh = false
+                    unsaved = false
+                    panel?.render()
+                    say(getString(R.string.panel_saved, saved.name))
+                }.apply { setTextColor(OVERLAY_ACCENT) },
+            ),
+        )
+        name.requestFocus()
     }
 
     private fun draft(): Script? {
+        if (fresh) return draft
         val loadedId = Store.loadedId(this)
         if (draft?.id != loadedId) {
             draft = Store.find(this, loadedId)
@@ -167,7 +208,14 @@ class ClickService : AccessibilityService(), Runner.Host {
         val windows = getSystemService(WindowManager::class.java)
 
         script.steps.forEachIndexed { stepIndex, step ->
-            step.points.forEachIndexed { pointIndex, point ->
+            // An open-app step always gets its rectangle, so there is something to tap to edit it.
+            // One that was never given a spot starts near the middle, staggered by its number.
+            val shown = if (step.kind == Kind.OPEN_APP && step.points.isEmpty()) {
+                listOf(defaultHandle(stepIndex))
+            } else {
+                step.points
+            }
+            shown.forEachIndexed { pointIndex, point ->
                 val marker = Marker(
                     context = this,
                     windows = windows,
@@ -177,11 +225,16 @@ class ClickService : AccessibilityService(), Runner.Host {
                     // Set up front rather than after the window is added: a marker that is
                     // touchable for even one frame of a run can swallow its own gesture.
                     touchable = !runner.busy,
+                    rectangle = step.kind == Kind.OPEN_APP,
                     onMoved = move@{ moved ->
                         val current = draft() ?: return@move
                         val currentStep = current.steps.getOrNull(stepIndex) ?: return@move
-                        if (pointIndex !in currentStep.points.indices) return@move
-                        val points = currentStep.points.toMutableList().also { it[pointIndex] = moved }
+                        val points = when {
+                            currentStep.kind == Kind.OPEN_APP -> listOf(moved)
+                            pointIndex in currentStep.points.indices ->
+                                currentStep.points.toMutableList().also { it[pointIndex] = moved }
+                            else -> return@move
+                        }
                         changeDraft(
                             current.replacingStep(stepIndex, currentStep.copy(points = points)),
                             redrawMarkers = false,
@@ -216,6 +269,11 @@ class ClickService : AccessibilityService(), Runner.Host {
         }
     }
 
+    private fun defaultHandle(stepIndex: Int): Pt {
+        val screen = resources.displayMetrics
+        return Pt(screen.widthPixels / 2f, screen.heightPixels / 3f + dpf(40f) * (stepIndex % 8))
+    }
+
     private fun clearMarkers() {
         markers.forEach { it.hide() }
         markers.clear()
@@ -238,13 +296,17 @@ class ClickService : AccessibilityService(), Runner.Host {
 
     /**
      * The panel's one editing shortcut: append a tap and go straight to placing it. With nothing
-     * loaded it starts a new script, so the panel works on its own from a fresh install.
+     * loaded it starts a new script in memory, so the panel works on its own from a fresh
+     * install. Nothing reaches the disk until Save.
      */
     fun addTapStep() {
-        val script = draft()
-            ?: Store.create(this, getString(R.string.scripts_default_name, Store.all(this).size + 1)).also {
-                Store.setLoadedId(this, it.id)
-            }
+        val script = draft() ?: Script(
+            id = Store.newId(),
+            name = getString(R.string.scripts_default_name, Store.all(this).size + 1),
+        ).also {
+            draft = it
+            fresh = true
+        }
         val tap = Step(kind = Kind.TAP)
         placePoints(tap.requiredPoints) { points -> putStep(script.steps.size, tap.copy(points = points)) }
     }
@@ -401,12 +463,14 @@ class ClickService : AccessibilityService(), Runner.Host {
         runner.stop()
         capture?.cancel()
         settings?.close()
+        namePrompt?.close()
         clearMarkers()
         panel?.hide()
         Notifications.clearRunning(this)
         panel = null
         capture = null
         settings = null
+        namePrompt = null
         instance = null
     }
 }

@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.1.8
+
+An Open app step now always has its own marker on the screen: a small rectangle with the step
+number and ↗. Tap it to edit the step, or drag it out of the way. It never touches the screen
+during a run. One added in the app's step editor, which has no spot yet, starts near the middle
+of the screen.
+
+Randomise is now on by default for new steps.
+
+✓ on the panel asks for a name before saving, filled in with the current one. Saving under a new
+name renames the script. Pressing + with no script loaded no longer saves a new script straight
+away: it stays on the screen only, until you press ✓ and name it.
+
 ## 0.1.7
 
 Pinch in and pinch out are gone, and there is a new step type: **Open app**. It opens the app

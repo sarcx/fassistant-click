@@ -34,8 +34,9 @@ difference between them is entirely how the strokes are laid out in time and spa
 | Taps at once | *n* | *n* | one zero-length path per point, all starting at t=0 |
 
 One step is not a gesture at all: **Open app** starts the chosen app, or brings it to the front,
-through its launcher intent. It touches nothing, so it needs no points. One made from a tap on the
-panel keeps that tap's point as a marker, only so there is something on screen to tap to edit it.
+through its launcher intent. It touches nothing, so it needs no points. On screen it is a small
+rectangle rather than a circle, there only so there is something to tap to edit it and to drag out
+of the way.
 
 Repeat count is a queue of gestures with each step's own delay between them. The two ceilings —
 how many strokes one gesture may hold and how long it may last — are read from

@@ -2,19 +2,15 @@ package dev.todor.fassistantclick.overlay
 
 import android.content.Context
 import android.content.res.ColorStateList
-import android.graphics.PixelFormat
 import android.graphics.Typeface
 import android.text.Editable
 import android.text.InputType
 import android.text.TextWatcher
 import android.view.Gravity
-import android.view.KeyEvent
 import android.view.View
 import android.view.ViewGroup
-import android.view.WindowManager
 import android.widget.CheckBox
 import android.widget.EditText
-import android.widget.FrameLayout
 import android.widget.HorizontalScrollView
 import android.widget.LinearLayout
 import android.widget.ScrollView
@@ -27,20 +23,12 @@ import dev.todor.fassistantclick.script.Kind
 import dev.todor.fassistantclick.script.Step
 import dev.todor.fassistantclick.ui.dpf
 
-/**
- * The settings for one step, opened by tapping one of its markers.
- *
- * A focusable overlay window rather than an activity, so the app being automated stays where it is
- * underneath. Focusable is what lets the number fields bring up the keyboard; it also makes the
- * window modal, which is what we want while a step is being edited.
- */
+/** The settings for one step, opened by tapping one of its markers. */
 internal class StepSettings(private val context: Context) {
 
-    private val windows = context.getSystemService(WindowManager::class.java)
-    private var root: View? = null
+    private val dialog = OverlayDialog(context)
 
     fun show(number: Int, step: Step, onDone: (Step) -> Unit, onDelete: () -> Unit) {
-        close()
         var edited = step
         val fields = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
 
@@ -128,18 +116,16 @@ internal class StepSettings(private val context: Context) {
         }
         fill()
 
-        val buttons = LinearLayout(context).apply {
-            orientation = LinearLayout.HORIZONTAL
-            setPadding(0, context.dpf(16f), 0, 0)
-            addView(
+        dialog.show(
+            title = context.getString(R.string.step_settings_title, number),
+            body = fields,
+            buttons = listOf(
                 context.overlayPill(context.getString(R.string.common_delete), 1f) {
                     close()
                     onDelete()
-                }.apply { setTextColor(OVERLAY_DANGER) }
-            )
-            addView(View(context), LinearLayout.LayoutParams(0, 0, 1f))
-            addView(context.overlayPill(context.getString(R.string.common_cancel), 1f) { close() })
-            addView(
+                }.apply { setTextColor(OVERLAY_DANGER) },
+                dialog.spacer(),
+                context.overlayPill(context.getString(R.string.common_cancel), 1f) { close() },
                 context.overlayPill(context.getString(R.string.common_done), 1f) {
                     if (edited.kind == Kind.OPEN_APP && edited.packageName == null) {
                         Toast.makeText(context, R.string.step_settings_app_missing, Toast.LENGTH_SHORT).show()
@@ -153,69 +139,12 @@ internal class StepSettings(private val context: Context) {
                             fingers = edited.fingers.coerceIn(2, Gestures.maxStrokes),
                         )
                     )
-                }.apply { setTextColor(OVERLAY_ACCENT) }
-            )
-        }
-
-        val card = LinearLayout(context).apply {
-            orientation = LinearLayout.VERTICAL
-            background = context.overlayGround(1.4f)
-            val pad = context.dpf(18f)
-            setPadding(pad, pad, pad, context.dpf(14f))
-            // Clickable so a tap inside the card does not reach the scrim and close it.
-            isClickable = true
-            addView(
-                TextView(context).apply {
-                    text = context.getString(R.string.step_settings_title, number)
-                    setTextColor(OVERLAY_INK)
-                    textSize = 19f
-                    setTypeface(typeface, Typeface.BOLD)
-                    setPadding(0, 0, 0, context.dpf(6f))
-                }
-            )
-            addView(fields)
-            addView(buttons)
-        }
-
-        val frame = object : FrameLayout(context) {
-            override fun dispatchKeyEvent(event: KeyEvent): Boolean {
-                if (event.keyCode != KeyEvent.KEYCODE_BACK) return super.dispatchKeyEvent(event)
-                if (event.action == KeyEvent.ACTION_UP) close()
-                return true
-            }
-        }.apply {
-            setBackgroundColor(OVERLAY_SCRIM)
-            setOnClickListener { close() }
-            addView(
-                ScrollView(context).apply { addView(card) },
-                FrameLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT,
-                    ViewGroup.LayoutParams.WRAP_CONTENT,
-                    Gravity.CENTER,
-                ).apply {
-                    leftMargin = context.dpf(16f)
-                    rightMargin = context.dpf(16f)
-                },
-            )
-        }
-
-        root = frame
-        windows.addView(
-            frame,
-            WindowManager.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT,
-                ViewGroup.LayoutParams.MATCH_PARENT,
-                overlayWindowType(),
-                0,
-                PixelFormat.TRANSLUCENT,
-            ).apply { softInputMode = WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE },
+                }.apply { setTextColor(OVERLAY_ACCENT) },
+            ),
         )
     }
 
-    fun close() {
-        root?.detachFrom(windows)
-        root = null
-    }
+    fun close() = dialog.close()
 
     /** An empty field keeps the old value rather than turning it into zero. */
     private fun numberRow(title: Int, hintRes: Int, unit: Int?, value: Long, onChange: (Long) -> Unit): View =

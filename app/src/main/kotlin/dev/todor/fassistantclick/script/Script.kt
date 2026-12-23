@@ -28,7 +28,7 @@ data class Step(
     /** How many times in a row the step runs before the script moves on. */
     val repetitions: Int = 1,
     /** Nudges each touch a few pixels and varies the timing, so no two runs are identical. */
-    val randomise: Boolean = false,
+    val randomise: Boolean = true,
     /** The app an [Kind.OPEN_APP] step brings to the front. */
     val packageName: String? = null,
 ) {

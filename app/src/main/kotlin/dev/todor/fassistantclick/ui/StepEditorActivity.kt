@@ -165,7 +165,7 @@ class StepEditorActivity : SubScreen() {
         if (stepIndex !in script.steps.indices) return
         val steps = script.steps.toMutableList().also { it.removeAt(stepIndex) }
         Store.save(this, script.copy(steps = steps))
-        ClickService.instance?.refresh()
+        if (Store.loadedId(this) == scriptId) ClickService.instance?.refresh()
         finish()
     }
 

@@ -122,7 +122,8 @@
     <string name="panel_hide">Hide</string>
     <string name="panel_back">Back</string>
     <string name="panel_save">Save</string>
-    <string name="panel_saved">Saved.</string>
+    <string name="panel_saved">Saved as \"%1$s\".</string>
+    <string name="panel_save_title">Save as</string>
 
     <!-- Refusals and outcomes -->
     <string name="run_no_script">Load a script first.</string>

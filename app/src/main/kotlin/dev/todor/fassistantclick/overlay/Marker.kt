@@ -28,13 +28,17 @@ internal class Marker(
     private val colour: Int,
     start: Pt,
     touchable: Boolean,
+    /** A small rectangle instead of a circle, for a step that does not touch the screen. */
+    private val rectangle: Boolean,
     private val onMoved: (Pt) -> Unit,
     private val onTapped: () -> Unit,
 ) {
     private val size = context.dpf(44f * Prefs.markerSize(context) / 100f)
+    private val width = if (rectangle) size * 3 / 2 else size
+    private val height = if (rectangle) size * 3 / 4 else size
     private val slop = context.dpf(4f)
-    private val view = MarkerView(context, label, colour)
-    private val params = overlayParams(size, size, touchable)
+    private val view = MarkerView(context, label, colour, rectangle)
+    private val params = overlayParams(width, height, touchable)
 
     private var touchable = touchable
     private var attached = false
@@ -53,8 +57,8 @@ internal class Marker(
     }
 
     init {
-        params.x = (start.x - size / 2f).toInt()
-        params.y = (start.y - size / 2f).toInt()
+        params.x = (start.x - width / 2f).toInt()
+        params.y = (start.y - height / 2f).toInt()
         view.alpha = if (touchable) 1f else DIMMED
         attachDragging()
     }
@@ -83,7 +87,7 @@ internal class Marker(
         if (attached) windows.updateViewLayout(view, params)
     }
 
-    fun bounds() = Rect(params.x, params.y, params.x + size, params.y + size)
+    fun bounds() = Rect(params.x, params.y, params.x + width, params.y + height)
 
     @SuppressLint("ClickableViewAccessibility")
     private fun attachDragging() {
@@ -107,7 +111,7 @@ internal class Marker(
                 }
 
                 MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
-                    point = Pt(params.x + size / 2f, params.y + size / 2f)
+                    point = Pt(params.x + width / 2f, params.y + height / 2f)
                     when {
                         dragged -> onMoved(point)
                         event.actionMasked == MotionEvent.ACTION_UP -> onTapped()
@@ -124,6 +128,7 @@ internal class Marker(
         context: Context,
         private val label: String,
         private val colour: Int,
+        private val rectangle: Boolean,
     ) : View(context) {
 
         private val fill = Paint(Paint.ANTI_ALIAS_FLAG).apply {
@@ -148,6 +153,14 @@ internal class Marker(
         }
 
         override fun onDraw(canvas: Canvas) {
+            if (rectangle) {
+                val inset = ring.strokeWidth
+                val corner = height / 4f
+                canvas.drawRoundRect(inset, inset, width - inset, height - inset, corner, corner, fill)
+                canvas.drawRoundRect(inset, inset, width - inset, height - inset, corner, corner, ring)
+                canvas.drawText(label, width / 2f, height / 2f - (text.ascent() + text.descent()) / 2f, text)
+                return
+            }
             val centreX = width / 2f
             val centreY = height / 2f
             val radius = minOf(width, height) / 2f - ring.strokeWidth

@@ -93,8 +93,10 @@ class ScriptsActivity : SubScreen() {
                             .setMessage(getString(R.string.scripts_delete_confirm, script.name))
                             .setNegativeButton(R.string.common_cancel, null)
                             .setPositiveButton(R.string.common_delete) { _, _ ->
+                                // Only when it was the panel's, so an unsaved new script there survives.
+                                val wasLoaded = Store.loadedId(this@ScriptsActivity) == script.id
                                 Store.delete(this@ScriptsActivity, script.id)
-                                ClickService.instance?.refresh()
+                                if (wasLoaded) ClickService.instance?.refresh()
                                 render()
                             }
                             .show()

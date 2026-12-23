@@ -66,7 +66,7 @@ object Store {
     private fun directory(context: Context) =
         File(context.filesDir, DIRECTORY).apply { mkdirs() }
 
-    private fun newId() =
+    fun newId() =
         System.currentTimeMillis().toString(36) + "-" + (0..0xFFFF).random().toString(16)
 
     private fun read(file: File): Script? {
@@ -127,7 +127,7 @@ object Store {
                     delayMs = step.optLong("delayMs", 300L),
                     fingers = step.optInt("fingers", 2),
                     repetitions = step.optInt("repetitions", 1).coerceAtLeast(1),
-                    randomise = step.optBoolean("randomise", false),
+                    randomise = step.optBoolean("randomise", true),
                     packageName = step.optString("packageName").ifEmpty { null },
                     points = (0 until points.length()).map { at ->
                         val point = points.getJSONObject(at)
