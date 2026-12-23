@@ -14,6 +14,7 @@ import dev.todor.fassistantclick.overlay.Capture
 import dev.todor.fassistantclick.overlay.Marker
 import dev.todor.fassistantclick.overlay.Panel
 import dev.todor.fassistantclick.overlay.StepSettings
+import dev.todor.fassistantclick.script.Apps
 import dev.todor.fassistantclick.script.Kind
 import dev.todor.fassistantclick.script.Pt
 import dev.todor.fassistantclick.script.Script
@@ -220,8 +221,11 @@ class ClickService : AccessibilityService(), Runner.Host {
         markers.clear()
     }
 
-    private fun markerLabel(stepIndex: Int, pointIndex: Int, step: Step) =
-        if (step.requiredPoints > 1) "${stepIndex + 1}.${pointIndex + 1}" else "${stepIndex + 1}"
+    private fun markerLabel(stepIndex: Int, pointIndex: Int, step: Step) = when {
+        step.kind == Kind.OPEN_APP -> "${stepIndex + 1}\u2197"
+        step.requiredPoints > 1 -> "${stepIndex + 1}.${pointIndex + 1}"
+        else -> "${stepIndex + 1}"
+    }
 
     private fun markerColour(step: Step, pointIndex: Int) = when {
         step.kind != Kind.SWIPE && step.kind != Kind.CURVE -> getColor(R.color.marker_tap)
@@ -322,6 +326,10 @@ class ClickService : AccessibilityService(), Runner.Host {
 
         script.steps.forEachIndexed { index, step ->
             val number = index + 1
+            if (step.kind == Kind.OPEN_APP) {
+                if (!step.placed) return getString(R.string.run_no_app, number)
+                return@forEachIndexed
+            }
             if (!step.placed) return getString(R.string.run_no_points, number)
             if (step.strokeCount > Gestures.maxStrokes) {
                 return getString(
@@ -339,6 +347,11 @@ class ClickService : AccessibilityService(), Runner.Host {
     }
 
     override fun dispatch(step: Step, onDone: (Boolean) -> Unit): Boolean {
+        if (step.kind == Kind.OPEN_APP) {
+            val opened = step.packageName?.let { Apps.open(this, it) } == true
+            if (opened) onDone(true)
+            return opened
+        }
         val gesture = Gestures.build(step, dpf(6f).toFloat()) ?: return false
         return dispatchGesture(
             gesture,
@@ -363,7 +376,8 @@ class ClickService : AccessibilityService(), Runner.Host {
     }
 
     override fun onRunnerRejected(stepNumber: Int) {
-        say(getString(R.string.run_rejected, stepNumber))
+        val step = runner.script?.steps?.getOrNull(stepNumber - 1)
+        say(getString(if (step?.kind == Kind.OPEN_APP) R.string.run_app_failed else R.string.run_rejected, stepNumber))
     }
 
     override fun onRunnerFinished() {

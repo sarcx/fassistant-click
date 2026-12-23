@@ -6,6 +6,7 @@ import android.view.View
 import android.widget.Toast
 import dev.todor.fassistantclick.ClickService
 import dev.todor.fassistantclick.R
+import dev.todor.fassistantclick.script.Apps
 import dev.todor.fassistantclick.script.Kind
 import dev.todor.fassistantclick.script.Script
 import dev.todor.fassistantclick.script.Step
@@ -84,16 +85,7 @@ class ScriptEditorActivity : SubScreen() {
 
     private fun stepRow(script: Script, index: Int, step: Step): View = verticalLayout(0).apply {
         addView(body(getString(R.string.editor_step_line, index + 1, getString(step.kind.labelRes))))
-        addView(caption(getString(R.string.editor_step_detail, step.durationMs, step.delayMs)))
-        addView(
-            caption(
-                if (step.placed) {
-                    getString(R.string.editor_step_placed, describe(step))
-                } else {
-                    getString(R.string.editor_step_unplaced)
-                }
-            )
-        )
+        addView(caption(describe(step)))
         addView(
             horizontalLayout().apply {
                 setPadding(0, dp(6), 0, dp(2))
@@ -106,7 +98,9 @@ class ScriptEditorActivity : SubScreen() {
                         )
                     }
                 )
-                addView(smallButton(getString(R.string.step_place)) { place(index) })
+                if (step.kind != Kind.OPEN_APP) {
+                    addView(smallButton(getString(R.string.step_place)) { place(index) })
+                }
                 if (index > 0) {
                     addView(smallButton(getString(R.string.editor_up)) { swap(script, index, index - 1) })
                 }
@@ -117,8 +111,18 @@ class ScriptEditorActivity : SubScreen() {
         )
     }
 
-    private fun describe(step: Step) =
-        step.points.joinToString { "(${it.x.toInt()}, ${it.y.toInt()})" }
+    private fun describe(step: Step): String {
+        if (step.kind == Kind.OPEN_APP) {
+            val app = step.packageName ?: return getString(R.string.editor_step_no_app)
+            return getString(R.string.editor_step_opens, Apps.label(this, app), step.delayMs)
+        }
+        val where = if (step.placed) {
+            getString(R.string.editor_step_placed, step.points.joinToString { "(${it.x.toInt()}, ${it.y.toInt()})" })
+        } else {
+            getString(R.string.editor_step_unplaced)
+        }
+        return getString(R.string.editor_step_detail, step.durationMs, step.delayMs) + "\n" + where
+    }
 
     private fun swap(script: Script, from: Int, to: Int) {
         val steps = script.steps.toMutableList()

@@ -61,6 +61,8 @@
     <string name="editor_step_detail">%1$d ms gesture, then wait %2$d ms</string>
     <string name="editor_step_placed">Placed at %1$s</string>
     <string name="editor_step_unplaced">Not placed yet</string>
+    <string name="editor_step_opens">Opens %1$s, then waits %2$d ms</string>
+    <string name="editor_step_no_app">No app picked yet</string>
     <string name="editor_up">Up</string>
     <string name="editor_down">Down</string>
 
@@ -68,9 +70,8 @@
     <string name="kind_tap">Tap</string>
     <string name="kind_swipe">Swipe</string>
     <string name="kind_curve">Curved swipe</string>
-    <string name="kind_pinch_in">Pinch in</string>
-    <string name="kind_pinch_out">Pinch out</string>
     <string name="kind_multi_tap">Taps at once</string>
+    <string name="kind_open_app">Open app</string>
 
     <!-- Step editor -->
     <string name="step_title">Step %1$d</string>
@@ -83,6 +84,7 @@
     <string name="step_place">Place points on screen</string>
     <string name="step_place_blocked">Turn on both permissions first — the panel and the points are overlay windows.</string>
     <string name="step_delete">Delete this step</string>
+    <string name="step_choose_app">Choose an app</string>
 
     <!-- Step settings, opened by tapping a marker -->
     <string name="step_settings_title">Step %1$d settings</string>
@@ -95,6 +97,10 @@
     <string name="step_settings_duration">Duration</string>
     <string name="step_settings_duration_hint">How long the gesture takes</string>
     <string name="step_settings_fingers_hint">How many fingers tap at the same time</string>
+    <string name="step_settings_app">App</string>
+    <string name="step_settings_app_hint">Opens it, or brings it to the front if it is already running. Give it a few seconds of delay so it has time to come up before the next step.</string>
+    <string name="step_settings_app_search">Search apps</string>
+    <string name="step_settings_app_missing">Pick an app first.</string>
     <string name="step_settings_randomise">Randomise</string>
     <string name="step_settings_randomise_hint">Moves each touch a few pixels and varies the timing a little, so no two are exactly the same.</string>
     <string name="unit_ms">ms</string>
@@ -125,6 +131,8 @@
     <string name="run_under_panel">Step %1$d sits under the panel. Drag the panel out of the way first.</string>
     <string name="run_too_many_strokes">Step %1$d needs %2$d fingers, and this phone allows %3$d.</string>
     <string name="run_service_off">Turn the accessibility service on first.</string>
+    <string name="run_no_app">Step %1$d has no app picked yet.</string>
+    <string name="run_app_failed">Could not open the app at step %1$d, so the run has stopped. Is it still installed?</string>
     <string name="run_rejected">Android refused the gesture at step %1$d, so the run has stopped.</string>
     <string name="run_finished">Finished.</string>
     <string name="run_stopped">Stopped.</string>

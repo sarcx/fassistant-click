@@ -96,6 +96,7 @@ object Store {
                     put("fingers", step.fingers)
                     put("repetitions", step.repetitions)
                     put("randomise", step.randomise)
+                    put("packageName", step.packageName)
                     put("points", JSONArray().apply {
                         step.points.forEach { point ->
                             put(JSONObject().apply {
@@ -127,7 +128,8 @@ object Store {
                     fingers = step.optInt("fingers", 2),
                     repetitions = step.optInt("repetitions", 1).coerceAtLeast(1),
                     randomise = step.optBoolean("randomise", false),
-                    points =(0 until points.length()).map { at ->
+                    packageName = step.optString("packageName").ifEmpty { null },
+                    points = (0 until points.length()).map { at ->
                         val point = points.getJSONObject(at)
                         Pt(point.getDouble("x").toFloat(), point.getDouble("y").toFloat())
                     },
@@ -136,6 +138,7 @@ object Store {
         )
     }
 
+    /** A kind this build no longer has, such as the old pinches, becomes a tap to place again. */
     private fun kindOf(name: String) =
         Kind.entries.firstOrNull { it.name == name } ?: Kind.TAP
 }

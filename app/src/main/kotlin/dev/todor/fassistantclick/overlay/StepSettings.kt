@@ -19,8 +19,10 @@ import android.widget.HorizontalScrollView
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
+import android.widget.Toast
 import dev.todor.fassistantclick.R
 import dev.todor.fassistantclick.gesture.Gestures
+import dev.todor.fassistantclick.script.Apps
 import dev.todor.fassistantclick.script.Kind
 import dev.todor.fassistantclick.script.Step
 import dev.todor.fassistantclick.ui.dpf
@@ -71,6 +73,9 @@ internal class StepSettings(private val context: Context) {
                     )
                 }
             )
+            if (edited.kind == Kind.OPEN_APP) {
+                fields.addView(appPicker(edited.packageName) { edited = edited.copy(packageName = it) })
+            }
             fields.addView(
                 numberRow(
                     R.string.step_settings_delay,
@@ -88,14 +93,16 @@ internal class StepSettings(private val context: Context) {
                 ) { edited = edited.copy(repetitions = it.toInt()) }
             )
             val tapLike = edited.kind == Kind.TAP || edited.kind == Kind.MULTI_TAP
-            fields.addView(
-                numberRow(
-                    if (tapLike) R.string.step_settings_hold else R.string.step_settings_duration,
-                    if (tapLike) R.string.step_settings_hold_hint else R.string.step_settings_duration_hint,
-                    R.string.unit_ms,
-                    edited.durationMs,
-                ) { edited = edited.copy(durationMs = it) }
-            )
+            if (edited.kind != Kind.OPEN_APP) {
+                fields.addView(
+                    numberRow(
+                        if (tapLike) R.string.step_settings_hold else R.string.step_settings_duration,
+                        if (tapLike) R.string.step_settings_hold_hint else R.string.step_settings_duration_hint,
+                        R.string.unit_ms,
+                        edited.durationMs,
+                    ) { edited = edited.copy(durationMs = it) }
+                )
+            }
             if (edited.kind == Kind.MULTI_TAP) {
                 fields.addView(
                     numberRow(
@@ -134,6 +141,10 @@ internal class StepSettings(private val context: Context) {
             addView(context.overlayPill(context.getString(R.string.common_cancel), 1f) { close() })
             addView(
                 context.overlayPill(context.getString(R.string.common_done), 1f) {
+                    if (edited.kind == Kind.OPEN_APP && edited.packageName == null) {
+                        Toast.makeText(context, R.string.step_settings_app_missing, Toast.LENGTH_SHORT).show()
+                        return@overlayPill
+                    }
                     close()
                     onDone(
                         edited.copy(
@@ -257,6 +268,80 @@ internal class StepSettings(private val context: Context) {
                 }
             )
         }
+
+    /**
+     * A search box over the launcher's apps. Only the list redraws on a pick or a keystroke, so
+     * the search box keeps its text and the keyboard stays up.
+     */
+    private fun appPicker(picked: String?, onPick: (String) -> Unit): View {
+        val apps = Apps.launchable(context)
+        var chosen = picked
+        var query = ""
+        val list = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
+
+        fun fillList() {
+            list.removeAllViews()
+            apps.filter { query.isBlank() || it.label.contains(query, ignoreCase = true) }.forEach { app ->
+                list.addView(
+                    TextView(context).apply {
+                        text = app.label
+                        textSize = 15f
+                        setTextColor(if (app.packageName == chosen) OVERLAY_ACCENT else OVERLAY_INK)
+                        if (app.packageName == chosen) setTypeface(typeface, Typeface.BOLD)
+                        setPadding(0, context.dpf(9f), 0, context.dpf(9f))
+                        setOnClickListener {
+                            chosen = app.packageName
+                            onPick(app.packageName)
+                            fillList()
+                        }
+                    }
+                )
+            }
+        }
+        fillList()
+
+        return LinearLayout(context).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(0, context.dpf(12f), 0, 0)
+            addView(
+                TextView(context).apply {
+                    text = context.getString(R.string.step_settings_app)
+                    setTextColor(OVERLAY_INK)
+                    textSize = 15f
+                }
+            )
+            addView(hint(context.getString(R.string.step_settings_app_hint)))
+            addView(
+                EditText(context).apply {
+                    hint = context.getString(R.string.step_settings_app_search)
+                    setSingleLine()
+                    setTextColor(OVERLAY_INK)
+                    backgroundTintList = ColorStateList.valueOf(OVERLAY_ACCENT)
+                    addTextChangedListener(object : TextWatcher {
+                        override fun afterTextChanged(edited: Editable?) {
+                            query = edited?.toString().orEmpty()
+                            fillList()
+                        }
+
+                        override fun beforeTextChanged(text: CharSequence?, start: Int, count: Int, after: Int) = Unit
+
+                        override fun onTextChanged(text: CharSequence?, start: Int, before: Int, count: Int) = Unit
+                    })
+                }
+            )
+            addView(
+                ScrollView(context).apply {
+                    addView(list)
+                    // It sits inside the dialog's own scroll view, which would otherwise take every drag.
+                    setOnTouchListener { view, _ ->
+                        view.parent.requestDisallowInterceptTouchEvent(true)
+                        false
+                    }
+                },
+                LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, context.dpf(220f)),
+            )
+        }
+    }
 
     private fun hint(text: String) = TextView(context).apply {
         this.text = text

@@ -1,11 +1,13 @@
 package dev.todor.fassistantclick.ui
 
+import android.app.AlertDialog
 import android.os.Bundle
 import android.widget.CheckBox
 import android.widget.Toast
 import dev.todor.fassistantclick.ClickService
 import dev.todor.fassistantclick.R
 import dev.todor.fassistantclick.gesture.Gestures
+import dev.todor.fassistantclick.script.Apps
 import dev.todor.fassistantclick.script.Kind
 import dev.todor.fassistantclick.script.Step
 import dev.todor.fassistantclick.script.Store
@@ -52,18 +54,26 @@ class StepEditorActivity : SubScreen() {
             }
         )
 
-        content.addView(
-            numberField(
-                getString(
-                    if (step.kind == Kind.TAP || step.kind == Kind.MULTI_TAP) {
-                        R.string.step_duration_tap
-                    } else {
-                        R.string.step_duration
-                    }
-                ),
-                step.durationMs,
-            ) { value -> update { it.copy(durationMs = value) } }
-        )
+        if (step.kind == Kind.OPEN_APP) {
+            content.addView(heading(getString(R.string.step_settings_app)))
+            content.addView(
+                body(step.packageName?.let { Apps.label(this, it) } ?: getString(R.string.editor_step_no_app))
+            )
+            content.addView(button(getString(R.string.step_choose_app)) { chooseApp() })
+        } else {
+            content.addView(
+                numberField(
+                    getString(
+                        if (step.kind == Kind.TAP || step.kind == Kind.MULTI_TAP) {
+                            R.string.step_duration_tap
+                        } else {
+                            R.string.step_duration
+                        }
+                    ),
+                    step.durationMs,
+                ) { value -> update { it.copy(durationMs = value) } }
+            )
+        }
 
         content.addView(
             numberField(getString(R.string.step_delay), step.delayMs) { value ->
@@ -94,30 +104,32 @@ class StepEditorActivity : SubScreen() {
             )
         }
 
-        content.addView(heading(getString(R.string.step_points)))
-        content.addView(
-            body(
-                resources.getQuantityString(
-                    R.plurals.step_place_needs,
-                    step.requiredPoints,
-                    getString(step.kind.labelRes),
-                    step.requiredPoints,
+        if (step.kind != Kind.OPEN_APP) {
+            content.addView(heading(getString(R.string.step_points)))
+            content.addView(
+                body(
+                    resources.getQuantityString(
+                        R.plurals.step_place_needs,
+                        step.requiredPoints,
+                        getString(step.kind.labelRes),
+                        step.requiredPoints,
+                    )
                 )
             )
-        )
-        content.addView(
-            caption(
-                if (step.placed) {
-                    getString(
-                        R.string.editor_step_placed,
-                        step.points.joinToString { "(${it.x.toInt()}, ${it.y.toInt()})" },
-                    )
-                } else {
-                    getString(R.string.editor_step_unplaced)
-                }
+            content.addView(
+                caption(
+                    if (step.placed) {
+                        getString(
+                            R.string.editor_step_placed,
+                            step.points.joinToString { "(${it.x.toInt()}, ${it.y.toInt()})" },
+                        )
+                    } else {
+                        getString(R.string.editor_step_unplaced)
+                    }
+                )
             )
-        )
-        content.addView(button(getString(R.string.step_place)) { place() })
+            content.addView(button(getString(R.string.step_place)) { place() })
+        }
 
         content.addView(spacer(20))
         content.addView(button(getString(R.string.step_delete)) { deleteStep() })
@@ -134,6 +146,18 @@ class StepEditorActivity : SubScreen() {
         val current = script.steps.getOrNull(stepIndex) ?: return
         Store.save(this, script.replacingStep(stepIndex, transform(current)))
         if (Store.loadedId(this) == scriptId) ClickService.instance?.refresh()
+    }
+
+    private fun chooseApp() {
+        val apps = Apps.launchable(this)
+        AlertDialog.Builder(this)
+            .setTitle(R.string.step_choose_app)
+            .setItems(apps.map { it.label }.toTypedArray()) { _, picked ->
+                update { it.copy(packageName = apps[picked].packageName) }
+                render()
+            }
+            .setNegativeButton(R.string.common_cancel, null)
+            .show()
     }
 
     private fun deleteStep() {

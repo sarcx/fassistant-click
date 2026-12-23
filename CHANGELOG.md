@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.1.7
+
+Pinch in and pinch out are gone, and there is a new step type: **Open app**. It opens the app
+you pick, or brings it to the front if it is already running. To add one from the panel, add a
+tap with +, tap its marker, choose Open app and pick the app from the list. Its marker shows ↗
+and stays only as a handle to tap. It does not touch the screen. The delay after it starts at two
+seconds, so the app has time to come up before the next step. In the app's own step editor there
+is a Choose an app button instead.
+
+A pinch step saved by an older version turns into a tap that has to be placed again.
+
 ## 0.1.6
 
 Tap a point on the screen to open its settings: the gesture type (tap, swipe, curved swipe, pinch

@@ -20,7 +20,7 @@ object Gestures {
 
     /** [jitterPx] is how far a randomised step may move each point, in either direction. */
     fun build(step: Step, jitterPx: Float): GestureDescription? {
-        if (!step.placed || step.strokeCount > maxStrokes) return null
+        if (!step.placed || step.strokeCount == 0 || step.strokeCount > maxStrokes) return null
         fun nudge(value: Float) = value + Random.nextDouble(-1.0, 1.0).toFloat() * jitterPx
         val sent = if (step.randomise) {
             step.copy(
@@ -45,14 +45,7 @@ object Gestures {
             Kind.MULTI_TAP -> points.map { dot(it) }
             Kind.SWIPE -> listOf(line(points[0], points[1]))
             Kind.CURVE -> listOf(curve(points[0], points[1], points[2]))
-            Kind.PINCH_IN -> {
-                val middle = midpoint(points[0], points[1])
-                listOf(line(points[0], middle), line(points[1], middle))
-            }
-            Kind.PINCH_OUT -> {
-                val middle = midpoint(points[0], points[1])
-                listOf(line(middle, points[0]), line(middle, points[1]))
-            }
+            Kind.OPEN_APP -> emptyList()
         }
     }
 
@@ -74,7 +67,4 @@ object Gestures {
         moveTo(from.x, from.y)
         quadTo(control.x, control.y, to.x, to.y)
     }
-
-    private fun midpoint(first: Pt, second: Pt) =
-        Pt((first.x + second.x) / 2f, (first.y + second.y) / 2f)
 }

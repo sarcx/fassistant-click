@@ -31,9 +31,11 @@ difference between them is entirely how the strokes are laid out in time and spa
 | Tap | 1 | 1 | a path that goes nowhere; the duration is how long the finger stays down |
 | Swipe | 2 | 1 | a straight path |
 | Curved swipe | 3 | 1 | one path with a `quadTo` through the middle point |
-| Pinch in | 2 | 2 | both points travel to their midpoint, starting together |
-| Pinch out | 2 | 2 | the same, outwards |
 | Taps at once | *n* | *n* | one zero-length path per point, all starting at t=0 |
+
+One step is not a gesture at all: **Open app** starts the chosen app, or brings it to the front,
+through its launcher intent. It touches nothing, so it needs no points. One made from a tap on the
+panel keeps that tap's point as a marker, only so there is something on screen to tap to edit it.
 
 Repeat count is a queue of gestures with each step's own delay between them. The two ceilings —
 how many strokes one gesture may hold and how long it may last — are read from
