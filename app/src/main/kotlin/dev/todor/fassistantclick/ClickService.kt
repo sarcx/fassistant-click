@@ -68,6 +68,10 @@ class ClickService : AccessibilityService(), Runner.Host {
 
     val panelVisible: Boolean get() = panel?.visible == true
 
+    /** The panel's eye. Hidden markers are only out of sight: the steps still run. */
+    var markersShown = true
+        private set
+
     override fun onServiceConnected() {
         super.onServiceConnected()
         instance = this
@@ -242,9 +246,15 @@ class ClickService : AccessibilityService(), Runner.Host {
         panel?.render()
     }
 
+    fun toggleMarkers() {
+        markersShown = !markersShown
+        refreshMarkers()
+        panel?.render()
+    }
+
     private fun refreshMarkers() {
         clearMarkers()
-        if (panel?.visible != true) return
+        if (panel?.visible != true || !markersShown) return
         val script = draft() ?: return
         val windows = getSystemService(WindowManager::class.java)
 
@@ -322,11 +332,14 @@ class ClickService : AccessibilityService(), Runner.Host {
      * fresh install. Nothing reaches the disk until Save.
      */
     fun addTapStep() {
+        // A new step out of sight would look like + doing nothing.
+        markersShown = true
         putStep(draftOrNew().steps.size, laidOut(Step(kind = Kind.TAP)))
     }
 
     /** Appends a step that presses Android's Back button. It needs no placing. */
     fun addBackStep() {
+        markersShown = true
         putStep(draftOrNew().steps.size, Step(kind = Kind.BACK))
     }
 
@@ -339,10 +352,6 @@ class ClickService : AccessibilityService(), Runner.Host {
     }
 
     // ---- running ----
-
-    fun toggleRun() {
-        if (runner.busy) stopRun() else startRun()
-    }
 
     fun startRun() {
         val script = draft()

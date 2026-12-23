@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.1.12
+
+The panel has an eye button that hides the step markers from the screen and shows them again.
+Hidden steps still run. Adding a step with + or ↩ shows them again, so the new step is never out
+of sight.
+
+Starting a script swaps the panel for a smaller run panel: Stop, Pause, the number of the step
+that comes next out of the total (for example 3/7), and how long until it goes out, counting down
+in tenths of a second. It says "now" while a gesture is going out. When the run ends or is
+stopped, the normal panel comes back.
+
 ## 0.1.11
 
 The "Tap point 1 of 1" hint is gone, because it covered the screen. Pressing + now puts the new

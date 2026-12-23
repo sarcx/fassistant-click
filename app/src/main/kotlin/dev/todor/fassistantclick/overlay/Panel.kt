@@ -3,6 +3,9 @@ package dev.todor.fassistantclick.overlay
 import android.annotation.SuppressLint
 import android.graphics.Rect
 import android.graphics.Typeface
+import android.os.Handler
+import android.os.Looper
+import android.os.SystemClock
 import android.view.Gravity
 import android.view.MotionEvent
 import android.view.View
@@ -27,11 +30,18 @@ private const val ICON_BACK = "↩︎"
 private const val ICON_SAVE = "✓"
 private const val ICON_STEPS = "⚙︎"
 private const val ICON_HIDE = "✕"
+private const val ICON_EYE = "\uD83D\uDC41\uFE0E"
+
+/** How often the run view's clock redraws. */
+private const val CLOCK_TICK_MS = 100L
 
 /**
  * The floating control panel: a narrow vertical strip of icon buttons with a grip at the top to
  * drag it by. Never takes input focus, so the app underneath keeps its keyboard and its selection
  * while the panel sits on top of it.
+ *
+ * It has two faces. The editing one has everything for building a script. During a run it swaps
+ * to a smaller one: Stop, Pause, the step that is next and the time left until it goes out.
  *
  * It stays touchable during a run, because Stop has to be reachable — which is exactly why the
  * service refuses to start a run whose points sit under it.
@@ -46,9 +56,21 @@ internal class Panel(private val service: ClickService) {
     )
 
     private var root: LinearLayout? = null
-    private var startStop: TextView? = null
+    private var editing: View? = null
+    private var running: View? = null
     private var pauseResume: TextView? = null
     private var save: TextView? = null
+    private var eye: TextView? = null
+    private var stepNumber: TextView? = null
+    private var timeLeft: TextView? = null
+
+    private val clock = Handler(Looper.getMainLooper())
+    private val tick = object : Runnable {
+        override fun run() {
+            renderClock()
+            clock.postDelayed(this, CLOCK_TICK_MS)
+        }
+    }
 
     private var downX = 0f
     private var downY = 0f
@@ -75,10 +97,15 @@ internal class Panel(private val service: ClickService) {
     fun hide() {
         val view = root ?: return
         view.detachFrom(windows)
+        clock.removeCallbacks(tick)
         root = null
-        startStop = null
+        editing = null
+        running = null
         pauseResume = null
         save = null
+        eye = null
+        stepNumber = null
+        timeLeft = null
     }
 
     /** Rebuilds the view so a size or opacity change shows up immediately. */
@@ -92,20 +119,33 @@ internal class Panel(private val service: ClickService) {
         val runner = service.runner
         val busy = runner.busy
 
-        startStop?.apply {
-            text = if (busy) ICON_STOP else ICON_START
-            contentDescription = service.getString(if (busy) R.string.panel_stop else R.string.panel_start)
-            setTextColor(if (busy) OVERLAY_DANGER else OVERLAY_ACCENT)
-        }
+        editing?.visibility = if (busy) View.GONE else View.VISIBLE
+        running?.visibility = if (busy) View.VISIBLE else View.GONE
 
         pauseResume?.apply {
-            visibility = if (busy) View.VISIBLE else View.GONE
             val paused = runner.state == Runner.State.PAUSED
             text = if (paused) ICON_RESUME else ICON_PAUSE
             contentDescription = service.getString(if (paused) R.string.panel_resume else R.string.panel_pause)
         }
 
         save?.setTextColor(if (service.unsaved) OVERLAY_ACCENT else OVERLAY_INK)
+        eye?.alpha = if (service.markersShown) 1f else 0.35f
+
+        clock.removeCallbacks(tick)
+        if (busy && visible) tick.run()
+    }
+
+    /** The run view's step and countdown. Redrawn on its own clock, between runner reports. */
+    private fun renderClock() {
+        val runner = service.runner
+        val total = runner.script?.steps?.size ?: 0
+        stepNumber?.text = service.getString(R.string.panel_step_of, runner.stepIndex + 1, total)
+        val left = runner.nextStepAt - SystemClock.uptimeMillis()
+        timeLeft?.text = when {
+            runner.state == Runner.State.PAUSED -> ICON_PAUSE
+            runner.nextStepAt == 0L || left <= 0L -> service.getString(R.string.panel_now)
+            else -> service.getString(R.string.panel_seconds, left / 1000f)
+        }
     }
 
     fun bounds(): Rect {
@@ -133,25 +173,47 @@ internal class Panel(private val service: ClickService) {
             )
         }
 
+        val editButtons = LinearLayout(service).apply {
+            orientation = LinearLayout.VERTICAL
+            addView(iconButton(ICON_TAP, R.string.panel_add_tap, scale) { service.addTapStep() })
+            addView(
+                iconButton(ICON_START, R.string.panel_start, scale) { service.startRun() }
+                    .apply { setTextColor(OVERLAY_ACCENT) }
+            )
+            addView(iconButton(ICON_BACK, R.string.panel_back, scale) { service.addBackStep() })
+            addView(
+                iconButton(ICON_EYE, R.string.panel_markers, scale) { service.toggleMarkers() }
+                    .also { eye = it }
+            )
+            addView(iconButton(ICON_SAVE, R.string.panel_save, scale) { service.save() }.also { save = it })
+            addView(iconButton(ICON_STEPS, R.string.panel_steps, scale) { service.showSteps() })
+            addView(iconButton(ICON_HIDE, R.string.panel_hide, scale) { service.hidePanel() })
+        }
+
+        val runButtons = LinearLayout(service).apply {
+            orientation = LinearLayout.VERTICAL
+            // Hidden from the start, so the measuring below sizes the editing face only.
+            visibility = View.GONE
+            addView(
+                iconButton(ICON_STOP, R.string.panel_stop, scale) { service.stopRun() }
+                    .apply { setTextColor(OVERLAY_DANGER) }
+            )
+            addView(
+                iconButton(ICON_PAUSE, R.string.panel_pause, scale) { service.togglePause() }
+                    .also { pauseResume = it }
+            )
+            addView(readout(15f * scale, bold = true).also { stepNumber = it })
+            addView(readout(13f * scale, bold = false).also { timeLeft = it })
+        }
+
         return LinearLayout(service).apply {
             orientation = LinearLayout.VERTICAL
             background = service.overlayGround(scale)
             setPadding(pad, pad, pad, pad)
             alpha = Prefs.panelOpacity(service) / 100f
             addView(grip)
-            addView(iconButton(ICON_TAP, R.string.panel_add_tap, scale) { service.addTapStep() })
-            addView(
-                iconButton(ICON_START, R.string.panel_start, scale) { service.toggleRun() }
-                    .also { startStop = it }
-            )
-            addView(
-                iconButton(ICON_PAUSE, R.string.panel_pause, scale) { service.togglePause() }
-                    .also { pauseResume = it }
-            )
-            addView(iconButton(ICON_BACK, R.string.panel_back, scale) { service.addBackStep() })
-            addView(iconButton(ICON_SAVE, R.string.panel_save, scale) { service.save() }.also { save = it })
-            addView(iconButton(ICON_STEPS, R.string.panel_steps, scale) { service.showSteps() })
-            addView(iconButton(ICON_HIDE, R.string.panel_hide, scale) { service.hidePanel() })
+            addView(editButtons.also { editing = it })
+            addView(runButtons.also { running = it })
             attachDragging(grip)
             // So bounds() has a usable answer if Start is pressed before the first layout pass.
             measure(
@@ -162,6 +224,18 @@ internal class Panel(private val service: ClickService) {
                 View.MeasureSpec.UNSPECIFIED,
             )
         }
+    }
+
+    private fun readout(size: Float, bold: Boolean) = TextView(service).apply {
+        setTextColor(OVERLAY_INK)
+        textSize = size
+        gravity = Gravity.CENTER
+        if (bold) setTypeface(typeface, Typeface.BOLD)
+        setPadding(0, service.dpf(3f), 0, service.dpf(3f))
+        layoutParams = LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT,
+            ViewGroup.LayoutParams.WRAP_CONTENT,
+        )
     }
 
     private fun iconButton(glyph: String, descriptionRes: Int, scale: Float, onClick: () -> Unit): TextView =

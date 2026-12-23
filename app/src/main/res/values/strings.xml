@@ -116,6 +116,10 @@
     <string name="panel_add_tap">Add tap</string>
     <string name="panel_hide">Hide</string>
     <string name="panel_steps">Steps</string>
+    <string name="panel_markers">Show or hide the steps on the screen</string>
+    <string name="panel_step_of">%1$d/%2$d</string>
+    <string name="panel_seconds">%1$.1fs</string>
+    <string name="panel_now">now</string>
     <string name="panel_back">Add a Back step</string>
     <string name="panel_save">Save</string>
     <string name="panel_saved">Saved as \"%1$s\".</string>

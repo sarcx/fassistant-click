@@ -2,6 +2,7 @@ package dev.todor.fassistantclick.gesture
 
 import android.os.Handler
 import android.os.Looper
+import android.os.SystemClock
 import dev.todor.fassistantclick.script.Script
 import dev.todor.fassistantclick.script.Step
 import kotlin.random.Random
@@ -42,6 +43,13 @@ class Runner(private val host: Host) {
     var countdownLeft = 0
         private set
 
+    /**
+     * When the next gesture goes out, on the [SystemClock.uptimeMillis] clock, so a display can
+     * count down to it. Zero while a gesture is on its way and nothing is scheduled yet.
+     */
+    var nextStepAt = 0L
+        private set
+
     /** How many times the current step has already run in a row. */
     private var repeated = 0
 
@@ -61,6 +69,7 @@ class Runner(private val host: Host) {
         pausePending = false
 
         countdownLeft = ((toRun.countdownMs + 999L) / 1000L).toInt()
+        nextStepAt = SystemClock.uptimeMillis() + countdownLeft * 1_000L
         if (countdownLeft > 0) {
             state = State.COUNTDOWN
             host.onRunnerChanged()
@@ -114,6 +123,7 @@ class Runner(private val host: Host) {
     private fun runStep() {
         val current = script ?: return reset()
         val step = current.steps.getOrNull(stepIndex) ?: return reset()
+        nextStepAt = 0L
         host.onRunnerChanged()
 
         val accepted = host.dispatch(step) { completed -> onGestureDone(completed) }
@@ -157,6 +167,7 @@ class Runner(private val host: Host) {
 
         val delay = justRan.delayMs.coerceAtLeast(0L)
         val jittered = if (justRan.randomise) (delay * Random.nextDouble(0.85, 1.15)).toLong() else delay
+        nextStepAt = SystemClock.uptimeMillis() + jittered
         handler.postDelayed(stepTick, jittered)
     }
 
@@ -177,6 +188,7 @@ class Runner(private val host: Host) {
         stepIndex = 0
         repeated = 0
         countdownLeft = 0
+        nextStepAt = 0L
         pausePending = false
         host.onRunnerChanged()
     }
