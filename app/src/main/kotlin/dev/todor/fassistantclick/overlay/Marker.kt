@@ -140,39 +140,39 @@ internal class Marker(
             color = colour
             strokeWidth = context.dpf(2f).toFloat()
         }
-        private val cross = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            style = Paint.Style.STROKE
-            color = Color.WHITE
-            strokeWidth = context.dpf(1f).toFloat()
-        }
         private val text = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             color = Color.WHITE
             textAlign = Paint.Align.CENTER
-            textSize = context.dpf(11f).toFloat()
             isFakeBoldText = true
+            // Keeps the number readable over a light screen, where the see-through fill is not enough.
+            setShadowLayer(context.dpf(2f).toFloat(), 0f, 0f, Color.BLACK)
+        }
+
+        /**
+         * The number fills the marker: as tall as the space allows, then shrunk until it is no
+         * wider than the space either, so "12.3" fits as well as "1". Its middle is the exact
+         * spot the gesture lands on, which is why there is no crosshair.
+         */
+        override fun onSizeChanged(newWidth: Int, newHeight: Int, oldWidth: Int, oldHeight: Int) {
+            val inner = minOf(newWidth, newHeight) - 2 * ring.strokeWidth
+            val roomWide = if (rectangle) newWidth * 0.8f else inner * 0.78f
+            text.textSize = if (rectangle) newHeight * 0.62f else inner * 0.62f
+            val wide = text.measureText(label)
+            if (wide > roomWide) text.textSize *= roomWide / wide
         }
 
         override fun onDraw(canvas: Canvas) {
+            val inset = ring.strokeWidth
             if (rectangle) {
-                val inset = ring.strokeWidth
                 val corner = height / 4f
                 canvas.drawRoundRect(inset, inset, width - inset, height - inset, corner, corner, fill)
                 canvas.drawRoundRect(inset, inset, width - inset, height - inset, corner, corner, ring)
-                canvas.drawText(label, width / 2f, height / 2f - (text.ascent() + text.descent()) / 2f, text)
-                return
+            } else {
+                val radius = minOf(width, height) / 2f - inset
+                canvas.drawCircle(width / 2f, height / 2f, radius, fill)
+                canvas.drawCircle(width / 2f, height / 2f, radius, ring)
             }
-            val centreX = width / 2f
-            val centreY = height / 2f
-            val radius = minOf(width, height) / 2f - ring.strokeWidth
-
-            canvas.drawCircle(centreX, centreY, radius, fill)
-            canvas.drawCircle(centreX, centreY, radius, ring)
-
-            val arm = radius * 0.55f
-            canvas.drawLine(centreX - arm, centreY, centreX + arm, centreY, cross)
-            canvas.drawLine(centreX, centreY - arm, centreX, centreY + arm, cross)
-
-            canvas.drawText(label, centreX, centreY - radius * 0.28f, text)
+            canvas.drawText(label, width / 2f, height / 2f - (text.ascent() + text.descent()) / 2f, text)
         }
     }
 }

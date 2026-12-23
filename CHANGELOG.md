@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.10
+
+The step numbers on the screen now fill their markers instead of sitting small at the top, so
+they are easy to read at a glance. Longer labels such as "12.3" shrink to fit. The crosshair is
+gone: the middle of the number is the exact spot that gets tapped.
+
 ## 0.1.9
 
 ↩ on the panel no longer presses Back right away. It adds a **Back** step to the script, and the
