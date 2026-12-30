@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.1.15
+
+The panel has a new folder button, 📂, that lists your saved scripts. Tap one to load it in
+place of what is on the screen. If you have changes you have not saved, the list warns you that
+loading throws them away, and shows a "Discard changes" button. That button goes back to the
+saved version of the current script. For a new script that was never saved, it removes it.
+
 ## 0.1.14
 
 A script now starts over from step 1 when it reaches its end, and keeps going until you press

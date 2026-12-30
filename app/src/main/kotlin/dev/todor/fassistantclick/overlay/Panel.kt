@@ -29,6 +29,7 @@ private const val ICON_RESUME = "▶︎"
 private const val ICON_BACK = "↩︎"
 private const val ICON_SAVE = "✓"
 private const val ICON_STEPS = "⚙︎"
+private const val ICON_SCRIPTS = "\uD83D\uDCC2\uFE0E"
 private const val ICON_HIDE = "✕"
 private const val ICON_EYE = "\uD83D\uDC41\uFE0E"
 
@@ -186,6 +187,7 @@ internal class Panel(private val service: ClickService) {
                     .also { eye = it }
             )
             addView(iconButton(ICON_SAVE, R.string.panel_save, scale) { service.save() }.also { save = it })
+            addView(iconButton(ICON_SCRIPTS, R.string.panel_scripts_title, scale) { service.showScripts() })
             addView(iconButton(ICON_STEPS, R.string.panel_steps, scale) { service.showSteps() })
             addView(iconButton(ICON_HIDE, R.string.panel_hide, scale) { service.hidePanel() })
         }

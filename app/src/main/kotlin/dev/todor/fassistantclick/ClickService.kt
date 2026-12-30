@@ -5,16 +5,21 @@ import android.accessibilityservice.GestureDescription
 import android.content.Intent
 import android.content.res.ColorStateList
 import android.graphics.Rect
+import android.graphics.Typeface
 import android.text.InputType
 import android.util.Log
+import android.view.View
 import android.view.WindowManager
 import android.view.accessibility.AccessibilityEvent
 import android.widget.EditText
+import android.widget.LinearLayout
+import android.widget.TextView
 import android.widget.Toast
 import dev.todor.fassistantclick.gesture.Gestures
 import dev.todor.fassistantclick.gesture.Runner
 import dev.todor.fassistantclick.overlay.Marker
 import dev.todor.fassistantclick.overlay.OVERLAY_ACCENT
+import dev.todor.fassistantclick.overlay.OVERLAY_DANGER
 import dev.todor.fassistantclick.overlay.OVERLAY_INK
 import dev.todor.fassistantclick.overlay.OverlayDialog
 import dev.todor.fassistantclick.overlay.Panel
@@ -52,7 +57,7 @@ class ClickService : AccessibilityService(), Runner.Host {
 
     private var panel: Panel? = null
     private var settings: StepSettings? = null
-    private var namePrompt: OverlayDialog? = null
+    private var dialog: OverlayDialog? = null
     private var stepList: StepList? = null
     private val markers = mutableListOf<Marker>()
 
@@ -77,7 +82,7 @@ class ClickService : AccessibilityService(), Runner.Host {
         instance = this
         panel = Panel(this)
         settings = StepSettings(this)
-        namePrompt = OverlayDialog(this)
+        dialog = OverlayDialog(this)
         stepList = StepList(
             context = this,
             onEdit = ::editStep,
@@ -148,7 +153,7 @@ class ClickService : AccessibilityService(), Runner.Host {
             say(getString(R.string.run_no_script))
             return
         }
-        val prompt = namePrompt ?: return
+        val prompt = dialog ?: return
         val name = EditText(this).apply {
             inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_SENTENCES
             setSingleLine()
@@ -178,6 +183,66 @@ class ClickService : AccessibilityService(), Runner.Host {
             ),
         )
         name.requestFocus()
+    }
+
+    /**
+     * The panel's folder: every saved script, to load one in place of what is on screen. Loading
+     * throws away unsaved edits, and so does Discard, which goes back to the saved version.
+     */
+    fun showScripts() {
+        val picker = dialog ?: return
+        val loadedId = if (fresh) null else Store.loadedId(this)
+        val rows = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        if (unsaved) rows.addView(note(getString(R.string.panel_scripts_unsaved)))
+        val scripts = Store.all(this)
+        if (scripts.isEmpty()) rows.addView(note(getString(R.string.panel_scripts_empty)))
+        scripts.forEach { script ->
+            rows.addView(
+                TextView(this).apply {
+                    val steps = resources.getQuantityString(
+                        R.plurals.scripts_step_count,
+                        script.steps.size,
+                        script.steps.size,
+                    )
+                    text = getString(R.string.panel_scripts_row, script.name, steps)
+                    textSize = 16f
+                    setTextColor(if (script.id == loadedId) OVERLAY_ACCENT else OVERLAY_INK)
+                    if (script.id == loadedId) setTypeface(typeface, Typeface.BOLD)
+                    setPadding(0, dpf(10f), 0, dpf(10f))
+                    setOnClickListener {
+                        picker.close()
+                        Store.setLoadedId(this@ClickService, script.id)
+                        refresh()
+                        say(getString(R.string.panel_scripts_loaded, script.name))
+                    }
+                }
+            )
+        }
+        val discard = overlayPill(getString(R.string.panel_scripts_discard), 1f) {
+            picker.close()
+            refresh()
+            say(getString(R.string.panel_scripts_discarded))
+        }.apply {
+            setTextColor(OVERLAY_DANGER)
+            visibility = if (unsaved) View.VISIBLE else View.GONE
+        }
+        picker.show(
+            title = getString(R.string.panel_scripts_title),
+            body = rows,
+            buttons = listOf(
+                discard,
+                picker.spacer(),
+                overlayPill(getString(R.string.common_close), 1f) { picker.close() }
+                    .apply { setTextColor(OVERLAY_ACCENT) },
+            ),
+        )
+    }
+
+    private fun note(text: String) = TextView(this).apply {
+        this.text = text
+        setTextColor(OVERLAY_INK)
+        alpha = 0.7f
+        setPadding(0, dpf(4f), 0, dpf(8f))
     }
 
     private fun draft(): Script? {
@@ -486,14 +551,14 @@ class ClickService : AccessibilityService(), Runner.Host {
     private fun teardown() {
         runner.stop()
         settings?.close()
-        namePrompt?.close()
+        dialog?.close()
         stepList?.close()
         clearMarkers()
         panel?.hide()
         Notifications.clearRunning(this)
         panel = null
         settings = null
-        namePrompt = null
+        dialog = null
         stepList = null
         instance = null
     }
