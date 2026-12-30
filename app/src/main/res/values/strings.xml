@@ -130,7 +130,7 @@
     <string name="panel_scripts_title">Load a script</string>
     <string name="panel_scripts_row">%1$s · %2$s</string>
     <string name="panel_scripts_unsaved">You have unsaved changes. Loading a script throws them away.</string>
-    <string name="panel_scripts_empty">No saved scripts yet. Press ✓ on the panel to save one.</string>
+    <string name="panel_scripts_empty">No saved scripts yet. Press 💾 on the panel to save one.</string>
     <string name="panel_scripts_loaded">Loaded \"%1$s\".</string>
     <string name="panel_scripts_discard">Discard changes</string>
     <string name="panel_scripts_discarded">Changes discarded.</string>

@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.16
+
+The save button on the panel is now a floppy disk, 💾, in place of the tick.
+
 ## 0.1.15
 
 The panel has a new folder button, 📂, that lists your saved scripts. Tap one to load it in

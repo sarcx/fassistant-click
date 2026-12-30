@@ -96,7 +96,7 @@ Then, on the phone: **Show the panel**, open whatever you are automating and pre
 new tap starts in the middle of the screen; drag it to where it belongs, and tap it for its
 settings, including an optional name. The gear lists every step, to open or reorder, and has the
 "Start over when it ends" tick that makes the script loop until you press Stop. The folder loads
-another saved script, or discards the changes you have not saved. Press ✓ to save the script under a
+another saved script, or discards the changes you have not saved. Press 💾 to save the script under a
 name, drag the panel clear of your points, and press Start.
 
 Scripts live as one JSON file each under `files/scripts/`, readable with
