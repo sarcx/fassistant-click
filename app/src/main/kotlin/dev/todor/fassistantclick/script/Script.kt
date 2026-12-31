@@ -1,7 +1,6 @@
 package dev.todor.fassistantclick.script
 
 import dev.todor.fassistantclick.R
-import java.util.UUID
 
 /**
  * Every step the app can run, and how many points on the screen each one needs.
@@ -35,12 +34,6 @@ data class Step(
     val packageName: String? = null,
     /** What the person calls the step. Empty when they never named it. */
     val name: String = "",
-    /** Tells the step apart from its neighbours when two phones have both changed the script. */
-    val id: String = UUID.randomUUID().toString().take(8),
-    /** Where the points go on each kind of screen that has placed them, by [Screen.key]. */
-    val placements: Map<String, List<Pt>> = emptyMap(),
-    /** The [points] worked out from another screen. While they are equal, nobody has placed them here. */
-    val guess: List<Pt> = emptyList(),
 ) {
     val requiredPoints: Int get() = when {
         !kind.touch -> 0
@@ -94,13 +87,7 @@ data class Step(
         }
         // An app takes a moment to come up, and the next step would otherwise tap the old screen.
         val delay = if (newKind == Kind.OPEN_APP) delayMs.coerceAtLeast(2_000L) else delayMs
-        return copy(
-            kind = newKind,
-            points = kept,
-            durationMs = duration,
-            delayMs = delay,
-            placements = if (newKind == kind) placements else emptyMap(),
-        )
+        return copy(kind = newKind, points = kept, durationMs = duration, delayMs = delay)
     }
 }
 

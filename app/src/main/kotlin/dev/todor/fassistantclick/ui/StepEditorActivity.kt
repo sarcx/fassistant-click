@@ -11,30 +11,34 @@ import dev.todor.fassistantclick.script.Kind
 import dev.todor.fassistantclick.script.Step
 import dev.todor.fassistantclick.script.Store
 
-class StepEditorActivity : ScriptScreen() {
+class StepEditorActivity : SubScreen() {
 
     companion object {
         const val EXTRA_SCRIPT_ID = "scriptId"
-        const val EXTRA_STEP_ID = "stepId"
+        const val EXTRA_STEP_INDEX = "stepIndex"
     }
 
     private var scriptId = ""
-    private var stepId = ""
+    private var stepIndex = 0
 
     override fun onCreate(state: Bundle?) {
         super.onCreate(state)
         scriptId = intent.getStringExtra(EXTRA_SCRIPT_ID).orEmpty()
-        stepId = intent.getStringExtra(EXTRA_STEP_ID).orEmpty()
+        stepIndex = intent.getIntExtra(EXTRA_STEP_INDEX, 0)
     }
 
-    override fun render() {
-        val steps = Store.find(this, scriptId)?.steps.orEmpty()
-        val step = steps.find { it.id == stepId }
+    override fun onResume() {
+        super.onResume()
+        render()
+    }
+
+    private fun render() {
+        val step = Store.find(this, scriptId)?.steps?.getOrNull(stepIndex)
         if (step == null) {
             finish()
             return
         }
-        title = getString(R.string.step_title, steps.indexOf(step) + 1)
+        title = getString(R.string.step_title, stepIndex + 1)
 
         val content = verticalLayout()
 
@@ -128,8 +132,8 @@ class StepEditorActivity : ScriptScreen() {
      */
     private fun update(transform: (Step) -> Step) {
         val script = Store.find(this, scriptId) ?: return
-        val steps = script.steps.map { if (it.id == stepId) transform(it) else it }
-        Store.save(this, script.copy(steps = steps))
+        val current = script.steps.getOrNull(stepIndex) ?: return
+        Store.save(this, script.replacingStep(stepIndex, transform(current)))
         if (Store.loadedId(this) == scriptId) ClickService.instance?.refresh()
     }
 
@@ -147,7 +151,9 @@ class StepEditorActivity : ScriptScreen() {
 
     private fun deleteStep() {
         val script = Store.find(this, scriptId) ?: return
-        Store.save(this, script.copy(steps = script.steps.filter { it.id != stepId }))
+        if (stepIndex !in script.steps.indices) return
+        val steps = script.steps.toMutableList().also { it.removeAt(stepIndex) }
+        Store.save(this, script.copy(steps = steps))
         if (Store.loadedId(this) == scriptId) ClickService.instance?.refresh()
         finish()
     }

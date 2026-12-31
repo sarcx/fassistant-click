@@ -9,16 +9,15 @@ import dev.todor.fassistantclick.ClickService
 import dev.todor.fassistantclick.R
 import dev.todor.fassistantclick.script.Script
 import dev.todor.fassistantclick.script.Store
-import dev.todor.fassistantclick.share.Space
 
-class ScriptsActivity : ScriptScreen() {
+class ScriptsActivity : SubScreen() {
 
     override fun onResume() {
         super.onResume()
-        Space.sync(this)
+        render()
     }
 
-    override fun render() {
+    private fun render() {
         val scripts = Store.all(this)
         val loadedId = Store.loadedId(this)
         val content = verticalLayout()
@@ -68,9 +67,7 @@ class ScriptsActivity : ScriptScreen() {
                 addView(
                     smallButton(getString(R.string.scripts_rename)) {
                         askForName(script.name, R.string.scripts_name_hint) { name ->
-                            // Read again, because a sync may have changed it while the name was typed.
-                            Store.find(this@ScriptsActivity, script.id)
-                                ?.let { Store.save(this@ScriptsActivity, it.copy(name = name)) }
+                            Store.save(this@ScriptsActivity, script.copy(name = name))
                             render()
                         }
                     }
@@ -92,7 +89,7 @@ class ScriptsActivity : ScriptScreen() {
                 addView(
                     smallButton(getString(R.string.common_delete)) {
                         AlertDialog.Builder(this@ScriptsActivity)
-                            .setMessage(deleteQuestion(script.name))
+                            .setMessage(getString(R.string.scripts_delete_confirm, script.name))
                             .setNegativeButton(R.string.common_cancel, null)
                             .setPositiveButton(R.string.common_delete) { _, _ ->
                                 // Only when it was the panel's, so an unsaved new script there survives.

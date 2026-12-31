@@ -3,7 +3,6 @@ package dev.todor.fassistantclick.ui
 import android.app.Activity
 import android.os.Bundle
 import android.view.MenuItem
-import dev.todor.fassistantclick.share.Space
 
 /**
  * Everything below the main screen. Without AndroidX there is no support-library up button, so
@@ -16,19 +15,6 @@ abstract class SubScreen : Activity() {
         actionBar?.setDisplayHomeAsUpEnabled(true)
     }
 
-    override fun onResume() {
-        super.onResume()
-        Space.watcher = ::onSynced
-    }
-
-    override fun onPause() {
-        Space.watcher = null
-        super.onPause()
-    }
-
-    /** Called while the screen is showing: when a sync changes a file here, and when it ends. */
-    protected open fun onSynced(filesChanged: Boolean) = Unit
-
     override fun onOptionsItemSelected(item: MenuItem): Boolean {
         if (item.itemId == android.R.id.home) {
             finish()
@@ -36,19 +22,4 @@ abstract class SubScreen : Activity() {
         }
         return super.onOptionsItemSelected(item)
     }
-}
-
-/** A screen that shows scripts or groups, and so redraws when a sync changes any. */
-abstract class ScriptScreen : SubScreen() {
-
-    override fun onResume() {
-        super.onResume()
-        render()
-    }
-
-    override fun onSynced(filesChanged: Boolean) {
-        if (filesChanged) render()
-    }
-
-    protected abstract fun render()
 }

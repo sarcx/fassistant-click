@@ -22,7 +22,6 @@ import android.widget.TextView
 import dev.todor.fassistantclick.R
 import dev.todor.fassistantclick.script.Script
 import dev.todor.fassistantclick.script.Step
-import dev.todor.fassistantclick.share.Space
 
 internal fun Context.dp(value: Int) = (value * resources.displayMetrics.density).toInt()
 
@@ -245,7 +244,3 @@ internal fun Context.askForName(initial: String, hintRes: Int, onChosen: (String
         .setPositiveButton(R.string.common_save) { _, _ -> onChosen(field.text.toString().trim().ifEmpty { initial }) }
         .show()
 }
-
-/** Says so when the deletion reaches the other phones too. */
-internal fun Context.deleteQuestion(name: String): String =
-    getString(if (Space.connected(this)) R.string.space_delete_confirm else R.string.scripts_delete_confirm, name)

@@ -12,7 +12,7 @@ import dev.todor.fassistantclick.script.Script
 import dev.todor.fassistantclick.script.Step
 import dev.todor.fassistantclick.script.Store
 
-class ScriptEditorActivity : ScriptScreen() {
+class ScriptEditorActivity : SubScreen() {
 
     companion object {
         const val EXTRA_SCRIPT_ID = "scriptId"
@@ -25,7 +25,12 @@ class ScriptEditorActivity : ScriptScreen() {
         scriptId = intent.getStringExtra(EXTRA_SCRIPT_ID).orEmpty()
     }
 
-    override fun render() {
+    override fun onResume() {
+        super.onResume()
+        render()
+    }
+
+    private fun render() {
         val script = Store.find(this, scriptId)
         if (script == null) {
             finish()
@@ -91,7 +96,7 @@ class ScriptEditorActivity : ScriptScreen() {
                         startActivity(
                             Intent(this@ScriptEditorActivity, StepEditorActivity::class.java)
                                 .putExtra(StepEditorActivity.EXTRA_SCRIPT_ID, scriptId)
-                                .putExtra(StepEditorActivity.EXTRA_STEP_ID, step.id)
+                                .putExtra(StepEditorActivity.EXTRA_STEP_INDEX, index)
                         )
                     }
                 )

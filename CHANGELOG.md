@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.1.21
+
+The shared space from 0.1.20 is removed. Scripts are kept only on the phone again, and nothing is
+sent anywhere. Scripts saved with 0.1.20 keep their steps and positions. If a phone was connected,
+its saved GitHub access token is deleted from the phone the next time the accessibility service
+starts, which an update normally does by itself.
+
 ## 0.1.20
 
 Phones can now share their scripts. Connect them to the same shared space, and a script or group

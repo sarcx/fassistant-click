@@ -9,17 +9,16 @@ import dev.todor.fassistantclick.ClickService
 import dev.todor.fassistantclick.R
 import dev.todor.fassistantclick.script.Group
 import dev.todor.fassistantclick.script.Store
-import dev.todor.fassistantclick.share.Space
 
 /** Groups of scripts that run one after another, to make, change and run. */
-class GroupsActivity : ScriptScreen() {
+class GroupsActivity : SubScreen() {
 
     override fun onResume() {
         super.onResume()
-        Space.sync(this)
+        render()
     }
 
-    override fun render() {
+    private fun render() {
         val groups = Store.allGroups(this)
         val content = verticalLayout()
 
@@ -59,9 +58,7 @@ class GroupsActivity : ScriptScreen() {
                 addView(
                     smallButton(getString(R.string.scripts_rename)) {
                         askForName(group.name, R.string.groups_name_hint) { name ->
-                            // Read again, because a sync may have changed it while the name was typed.
-                            Store.findGroup(this@GroupsActivity, group.id)
-                                ?.let { Store.saveGroup(this@GroupsActivity, it.copy(name = name)) }
+                            Store.saveGroup(this@GroupsActivity, group.copy(name = name))
                             render()
                         }
                     }
@@ -69,7 +66,7 @@ class GroupsActivity : ScriptScreen() {
                 addView(
                     smallButton(getString(R.string.common_delete)) {
                         AlertDialog.Builder(this@GroupsActivity)
-                            .setMessage(deleteQuestion(group.name))
+                            .setMessage(getString(R.string.scripts_delete_confirm, group.name))
                             .setNegativeButton(R.string.common_cancel, null)
                             .setPositiveButton(R.string.common_delete) { _, _ ->
                                 Store.deleteGroup(this@GroupsActivity, group.id)

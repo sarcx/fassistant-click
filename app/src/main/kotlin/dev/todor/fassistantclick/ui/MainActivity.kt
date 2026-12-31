@@ -11,7 +11,6 @@ import dev.todor.fassistantclick.Grants
 import dev.todor.fassistantclick.R
 import dev.todor.fassistantclick.gesture.Gestures
 import dev.todor.fassistantclick.script.Store
-import dev.todor.fassistantclick.share.Space
 
 /**
  * Where you find out why nothing is happening. The two gates are the first thing on the screen
@@ -22,7 +21,6 @@ class MainActivity : Activity() {
     override fun onResume() {
         super.onResume()
         render()
-        Space.sync(this)
     }
 
     private fun render() {
@@ -92,11 +90,6 @@ class MainActivity : Activity() {
         content.addView(
             button(getString(R.string.main_manage_groups)) {
                 startActivity(Intent(this, GroupsActivity::class.java))
-            }
-        )
-        content.addView(
-            button(getString(R.string.main_space)) {
-                startActivity(Intent(this, SpaceActivity::class.java))
             }
         )
 
