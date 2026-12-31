@@ -38,6 +38,17 @@
             android:parentActivityName=".ui.ScriptsActivity" />
 
         <activity
+            android:name=".ui.GroupsActivity"
+            android:exported="false"
+            android:label="@string/groups_title"
+            android:parentActivityName=".ui.MainActivity" />
+
+        <activity
+            android:name=".ui.GroupEditorActivity"
+            android:exported="false"
+            android:parentActivityName=".ui.GroupsActivity" />
+
+        <activity
             android:name=".ui.StepEditorActivity"
             android:exported="false"
             android:parentActivityName=".ui.ScriptEditorActivity" />

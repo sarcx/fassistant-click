@@ -104,3 +104,17 @@ data class Script(
 
     fun replacingStep(index: Int, step: Step) = copy(steps = steps.toMutableList().also { it[index] = step })
 }
+
+/**
+ * Scripts run one after another as a single run. A member that starts over on its own still runs
+ * only once per pass here, or the scripts after it would never get a turn.
+ */
+data class Group(
+    val id: String,
+    val name: String,
+    /** In running order. The same script may appear more than once. */
+    val scriptIds: List<String> = emptyList(),
+    /** Goes back to the first script after the last, until stopped. */
+    val startOver: Boolean = true,
+    val createdAt: Long = System.currentTimeMillis(),
+)

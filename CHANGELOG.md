@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.1.19
+
+Scripts can now be put into groups that run them one after another. In the app, tap "Groups of
+scripts" on the main screen, make a group, and add scripts to it in the order they should run.
+The same script can appear more than once. "Start over when it ends", on by default, sends the
+group back to its first script after the last one, until you press Stop.
+
+Run a group from the app with Run, or from the panel: tap 📂, and the groups are listed under the
+scripts. Tap one to run it.
+
+A group runs the saved version of each script, so press 💾 first if you changed one on the screen.
+Each script runs as many times as its own repeat count says. A script that starts over on its own
+runs once per pass, so the scripts after it still get their turn. The countdown is the first
+script's, and the run panel counts steps across the whole group.
+
 ## 0.1.18
 
 In the step list, the up and down arrows are gone. Each step has a handle, ☰, on its right: hold

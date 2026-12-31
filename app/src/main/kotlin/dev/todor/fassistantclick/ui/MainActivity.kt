@@ -87,6 +87,11 @@ class MainActivity : Activity() {
                 startActivity(Intent(this, ScriptsActivity::class.java))
             }
         )
+        content.addView(
+            button(getString(R.string.main_manage_groups)) {
+                startActivity(Intent(this, GroupsActivity::class.java))
+            }
+        )
 
         content.addView(heading(getString(R.string.main_phone)))
         content.addView(

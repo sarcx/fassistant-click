@@ -27,6 +27,7 @@ import dev.todor.fassistantclick.overlay.StepList
 import dev.todor.fassistantclick.overlay.StepSettings
 import dev.todor.fassistantclick.overlay.overlayPill
 import dev.todor.fassistantclick.script.Apps
+import dev.todor.fassistantclick.script.Group
 import dev.todor.fassistantclick.script.Kind
 import dev.todor.fassistantclick.script.Pt
 import dev.todor.fassistantclick.script.Script
@@ -186,8 +187,9 @@ class ClickService : AccessibilityService(), Runner.Host {
     }
 
     /**
-     * The panel's folder: every saved script, to load one in place of what is on screen. Loading
-     * throws away unsaved edits, and so does Discard, which goes back to the saved version.
+     * The panel's folder: every saved script, to load one in place of what is on screen, and every
+     * group, to run it. Loading throws away unsaved edits, and so does Discard, which goes back to
+     * the saved version.
      */
     fun showScripts() {
         val picker = dialog ?: return
@@ -214,6 +216,22 @@ class ClickService : AccessibilityService(), Runner.Host {
                         Store.setLoadedId(this@ClickService, script.id)
                         refresh()
                         say(getString(R.string.panel_scripts_loaded, script.name))
+                    }
+                }
+            )
+        }
+        val groups = Store.allGroups(this)
+        if (groups.isNotEmpty()) rows.addView(note(getString(R.string.panel_groups)))
+        groups.forEach { group ->
+            rows.addView(
+                TextView(this).apply {
+                    text = getString(R.string.panel_groups_row, group.name)
+                    textSize = 16f
+                    setTextColor(OVERLAY_INK)
+                    setPadding(0, dpf(10f), 0, dpf(10f))
+                    setOnClickListener {
+                        picker.close()
+                        startGroup(group)
                     }
                 }
             )
@@ -438,6 +456,35 @@ class ClickService : AccessibilityService(), Runner.Host {
         // The list would cover the very screen the run is about to tap.
         stepList?.close()
         runner.start(script, fromStep)
+    }
+
+    /**
+     * Runs the group's scripts, as saved, one after another. They become one long script, so the
+     * run panel counts steps across all of them, and the first script's countdown goes first.
+     */
+    fun startGroup(group: Group) {
+        val members = group.scriptIds.mapNotNull { Store.find(this, it) }
+        if (members.isEmpty()) {
+            say(getString(R.string.group_empty))
+            return
+        }
+        members.forEach { member ->
+            val problem = problemWith(member)
+            if (problem != null) {
+                say(getString(R.string.group_problem, member.name, problem))
+                return
+            }
+        }
+        stepList?.close()
+        runner.start(
+            Script(
+                id = group.id,
+                name = group.name,
+                steps = members.flatMap { member -> List(member.repeats.coerceAtLeast(1)) { member.steps }.flatten() },
+                repeats = if (group.startOver) 0 else 1,
+                countdownMs = members.first().countdownMs,
+            )
+        )
     }
 
     fun stopRun() {

@@ -1,0 +1,98 @@
+package dev.todor.fassistantclick.ui
+
+import android.app.Activity
+import android.app.AlertDialog
+import android.content.Intent
+import android.view.View
+import android.widget.Toast
+import dev.todor.fassistantclick.ClickService
+import dev.todor.fassistantclick.R
+import dev.todor.fassistantclick.script.Group
+import dev.todor.fassistantclick.script.Store
+
+/** Groups of scripts that run one after another, to make, change and run. */
+class GroupsActivity : SubScreen() {
+
+    override fun onResume() {
+        super.onResume()
+        render()
+    }
+
+    private fun render() {
+        val groups = Store.allGroups(this)
+        val content = verticalLayout()
+
+        content.addView(
+            button(getString(R.string.groups_new)) {
+                val suggested = getString(R.string.groups_default_name, groups.size + 1)
+                askForName(suggested, R.string.groups_name_hint) { name ->
+                    val created = Group(id = Store.newId(), name = name)
+                    Store.saveGroup(this, created)
+                    edit(created)
+                }
+            }
+        )
+
+        if (groups.isEmpty()) {
+            content.addView(spacer(8))
+            content.addView(body(getString(R.string.groups_empty)))
+        }
+        groups.forEach { group ->
+            content.addView(divider())
+            content.addView(row(group))
+        }
+
+        setContentView(scrolling(content))
+    }
+
+    private fun row(group: Group): View = verticalLayout(0).apply {
+        addView(body(group.name))
+        // A script deleted since the group was made is left out.
+        val names = group.scriptIds.mapNotNull { Store.find(this@GroupsActivity, it)?.name }
+        addView(caption(if (names.isEmpty()) getString(R.string.groups_no_scripts) else names.joinToString(" → ")))
+        addView(
+            horizontalLayout().apply {
+                setPadding(0, dp(6), 0, dp(2))
+                addView(smallButton(getString(R.string.editor_run)) { runGroup(group) })
+                addView(smallButton(getString(R.string.scripts_edit)) { edit(group) })
+                addView(
+                    smallButton(getString(R.string.scripts_rename)) {
+                        askForName(group.name, R.string.groups_name_hint) { name ->
+                            Store.saveGroup(this@GroupsActivity, group.copy(name = name))
+                            render()
+                        }
+                    }
+                )
+                addView(
+                    smallButton(getString(R.string.common_delete)) {
+                        AlertDialog.Builder(this@GroupsActivity)
+                            .setMessage(getString(R.string.scripts_delete_confirm, group.name))
+                            .setNegativeButton(R.string.common_cancel, null)
+                            .setPositiveButton(R.string.common_delete) { _, _ ->
+                                Store.deleteGroup(this@GroupsActivity, group.id)
+                                render()
+                            }
+                            .show()
+                    }
+                )
+            }
+        )
+    }
+
+    private fun edit(group: Group) {
+        startActivity(
+            Intent(this, GroupEditorActivity::class.java).putExtra(GroupEditorActivity.EXTRA_GROUP_ID, group.id)
+        )
+    }
+}
+
+/** Steps aside once the run has started, so the app being automated is what is on screen. */
+internal fun Activity.runGroup(group: Group) {
+    val service = ClickService.instance
+    if (service == null) {
+        Toast.makeText(this, R.string.run_service_off, Toast.LENGTH_SHORT).show()
+        return
+    }
+    service.startGroup(group)
+    if (service.runner.busy) moveTaskToBack(true)
+}

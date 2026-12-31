@@ -27,6 +27,7 @@
     <string name="main_loaded">Loaded: %1$s</string>
     <string name="main_loaded_none">No script loaded</string>
     <string name="main_manage_scripts">Manage scripts</string>
+    <string name="main_manage_groups">Groups of scripts</string>
 
     <string name="main_phone">This phone</string>
     <string name="main_caps">Allows %1$d strokes in one gesture, lasting up to %2$d ms.</string>
@@ -127,13 +128,30 @@
     <string name="panel_save">Save</string>
     <string name="panel_saved">Saved as \"%1$s\".</string>
     <string name="panel_save_title">Save as</string>
-    <string name="panel_scripts_title">Load a script</string>
+    <string name="panel_scripts_title">Scripts and groups</string>
     <string name="panel_scripts_row">%1$s · %2$s</string>
     <string name="panel_scripts_unsaved">You have unsaved changes. Loading a script throws them away.</string>
     <string name="panel_scripts_empty">No saved scripts yet. Press 💾 on the panel to save one.</string>
     <string name="panel_scripts_loaded">Loaded \"%1$s\".</string>
     <string name="panel_scripts_discard">Discard changes</string>
+    <string name="panel_groups">Groups. Tap one to run it.</string>
+    <string name="panel_groups_row">▶ %1$s</string>
     <string name="panel_scripts_discarded">Changes discarded.</string>
+
+    <!-- Groups of scripts -->
+    <string name="groups_title">Groups</string>
+    <string name="groups_new">New group</string>
+    <string name="groups_empty">No groups yet. A group runs several scripts one after another.</string>
+    <string name="groups_default_name">Group %1$d</string>
+    <string name="groups_name_hint">Group name</string>
+    <string name="groups_scripts">Scripts, in running order</string>
+    <string name="groups_no_scripts">No scripts yet</string>
+    <string name="groups_script_gone">Deleted script</string>
+    <string name="groups_add_script">Add a script</string>
+    <string name="groups_remove">Remove</string>
+    <string name="groups_start_over_hint">Each script runs as many times as its own repeat count says. A script set to start over runs once per pass, so the scripts after it get their turn.</string>
+    <string name="group_empty">This group has no scripts yet.</string>
+    <string name="group_problem">In \"%1$s\": %2$s</string>
 
     <!-- Step list, opened from the panel's gear -->
     <string name="step_list_title">Steps</string>

@@ -14,18 +14,19 @@ import java.io.File
  */
 object Store {
     private const val DIRECTORY = "scripts"
+    private const val GROUP_DIRECTORY = "groups"
     private const val PREFS = "fclick"
     private const val KEY_LOADED = "loadedScriptId"
 
     fun all(context: Context): List<Script> =
         directory(context).listFiles { file -> file.extension == "json" }
-            ?.mapNotNull { read(it) }
+            ?.mapNotNull { parse(it, ::fromJson) }
             ?.sortedBy { it.createdAt }
             .orEmpty()
 
     fun find(context: Context, id: String?): Script? {
         if (id == null) return null
-        return read(File(directory(context), "$id.json"))
+        return parse(File(directory(context), "$id.json"), ::fromJson)
     }
 
     fun save(context: Context, script: Script) {
@@ -50,6 +51,31 @@ object Store {
         return script
     }
 
+    fun allGroups(context: Context): List<Group> =
+        groupDirectory(context).listFiles { file -> file.extension == "json" }
+            ?.mapNotNull { parse(it, ::groupFromJson) }
+            ?.sortedBy { it.createdAt }
+            .orEmpty()
+
+    fun findGroup(context: Context, id: String): Group? =
+        parse(File(groupDirectory(context), "$id.json"), ::groupFromJson)
+
+    fun saveGroup(context: Context, group: Group) {
+        File(groupDirectory(context), "${group.id}.json").writeText(
+            JSONObject().apply {
+                put("id", group.id)
+                put("name", group.name)
+                put("scriptIds", JSONArray(group.scriptIds))
+                put("startOver", group.startOver)
+                put("createdAt", group.createdAt)
+            }.toString()
+        )
+    }
+
+    fun deleteGroup(context: Context, id: String) {
+        File(groupDirectory(context), "$id.json").delete()
+    }
+
     fun loadedId(context: Context): String? =
         prefs(context).getString(KEY_LOADED, null)
 
@@ -66,13 +92,16 @@ object Store {
     private fun directory(context: Context) =
         File(context.filesDir, DIRECTORY).apply { mkdirs() }
 
+    private fun groupDirectory(context: Context) =
+        File(context.filesDir, GROUP_DIRECTORY).apply { mkdirs() }
+
     fun newId() =
         System.currentTimeMillis().toString(36) + "-" + (0..0xFFFF).random().toString(16)
 
-    private fun read(file: File): Script? {
+    private fun <T> parse(file: File, from: (JSONObject) -> T): T? {
         if (!file.isFile) return null
         return try {
-            fromJson(JSONObject(file.readText()))
+            from(JSONObject(file.readText()))
         } catch (problem: Exception) {
             // A script we cannot parse is a script the user has lost; say so in the log rather
             // than crashing the screen that lists them.
@@ -137,6 +166,17 @@ object Store {
                     },
                 )
             },
+        )
+    }
+
+    private fun groupFromJson(json: JSONObject): Group {
+        val ids = json.optJSONArray("scriptIds") ?: JSONArray()
+        return Group(
+            id = json.getString("id"),
+            name = json.getString("name"),
+            scriptIds = (0 until ids.length()).map { ids.getString(it) },
+            startOver = json.optBoolean("startOver", true),
+            createdAt = json.optLong("createdAt", 0L),
         )
     }
 

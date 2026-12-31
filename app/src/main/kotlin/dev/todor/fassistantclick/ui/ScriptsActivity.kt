@@ -2,10 +2,8 @@ package dev.todor.fassistantclick.ui
 
 import android.app.AlertDialog
 import android.content.Intent
-import android.text.InputType
 import android.view.View
 import android.view.ViewGroup
-import android.widget.EditText
 import android.widget.LinearLayout
 import dev.todor.fassistantclick.ClickService
 import dev.todor.fassistantclick.R
@@ -26,7 +24,8 @@ class ScriptsActivity : SubScreen() {
 
         content.addView(
             button(getString(R.string.scripts_new)) {
-                askForName(getString(R.string.scripts_default_name, scripts.size + 1)) { name ->
+                val suggested = getString(R.string.scripts_default_name, scripts.size + 1)
+                askForName(suggested, R.string.scripts_name_hint) { name ->
                     val created = Store.create(this, name)
                     edit(created)
                 }
@@ -67,7 +66,7 @@ class ScriptsActivity : SubScreen() {
                 addView(smallButton(getString(R.string.scripts_edit)) { edit(script) })
                 addView(
                     smallButton(getString(R.string.scripts_rename)) {
-                        askForName(script.name) { name ->
+                        askForName(script.name, R.string.scripts_name_hint) { name ->
                             Store.save(this@ScriptsActivity, script.copy(name = name))
                             render()
                         }
@@ -111,23 +110,6 @@ class ScriptsActivity : SubScreen() {
             Intent(this, ScriptEditorActivity::class.java)
                 .putExtra(ScriptEditorActivity.EXTRA_SCRIPT_ID, script.id)
         )
-    }
-
-    private fun askForName(initial: String, onChosen: (String) -> Unit) {
-        val field = EditText(this).apply {
-            inputType = InputType.TYPE_CLASS_TEXT
-            hint = getString(R.string.scripts_name_hint)
-            setText(initial)
-            setSelection(text.length)
-        }
-        AlertDialog.Builder(this)
-            .setView(field)
-            .setNegativeButton(R.string.common_cancel, null)
-            .setPositiveButton(R.string.common_save) { _, _ ->
-                val chosen = field.text.toString().trim()
-                onChosen(chosen.ifEmpty { initial })
-            }
-            .show()
     }
 
     private fun spacerWidth(width: Int): View = View(this).apply {

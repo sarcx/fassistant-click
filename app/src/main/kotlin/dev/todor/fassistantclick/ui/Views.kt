@@ -1,5 +1,6 @@
 package dev.todor.fassistantclick.ui
 
+import android.app.AlertDialog
 import android.content.Context
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
@@ -227,4 +228,19 @@ internal fun Context.seekField(
         ViewGroup.LayoutParams.MATCH_PARENT,
         ViewGroup.LayoutParams.WRAP_CONTENT,
     ).apply { topMargin = dp(12) }
+}
+
+/** A blank answer keeps [initial]. */
+internal fun Context.askForName(initial: String, hintRes: Int, onChosen: (String) -> Unit) {
+    val field = EditText(this).apply {
+        inputType = InputType.TYPE_CLASS_TEXT
+        hint = getString(hintRes)
+        setText(initial)
+        setSelection(text.length)
+    }
+    AlertDialog.Builder(this)
+        .setView(field)
+        .setNegativeButton(R.string.common_cancel, null)
+        .setPositiveButton(R.string.common_save) { _, _ -> onChosen(field.text.toString().trim().ifEmpty { initial }) }
+        .show()
 }
