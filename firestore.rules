@@ -1,0 +1,62 @@
+rules_version = '2';
+
+// Who may read and write what. The app's API key is public, so this file is the only thing that
+// keeps one person's scripts from another.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function me() {
+      return request.auth.uid;
+    }
+
+    // Personal scripts, and the list of spaces the account is in.
+    match /users/{uid}/{document=**} {
+      allow read, write: if request.auth != null && me() == uid;
+    }
+
+    match /spaces/{space} {
+      function path() {
+        return /databases/$(database)/documents/spaces/$(space);
+      }
+      function member() {
+        return request.auth != null
+          && exists(/databases/$(database)/documents/spaces/$(space)/members/$(me()));
+      }
+      function owner() {
+        return request.auth != null && get(path()).data.owner == me();
+      }
+
+      allow get: if member();
+      allow create: if request.auth != null && request.resource.data.owner == me();
+      allow update: if member()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['touched']);
+      allow delete: if owner();
+
+      match /files/{file} {
+        allow read, write: if member();
+      }
+
+      match /members/{uid} {
+        // Not shown to the other members: it holds the invite code each person used.
+        allow read: if request.auth != null && (me() == uid || owner());
+        // Joining takes a code that opens this very space. A new space's owner needs none.
+        allow create: if request.auth != null && me() == uid
+          && request.resource.data.email == request.auth.token.email
+          && (getAfter(path()).data.owner == me()
+            || get(/databases/$(database)/documents/invites/$(request.resource.data.code)).data.space == space);
+        allow delete: if request.auth != null && (me() == uid || owner());
+      }
+    }
+
+    match /invites/{code} {
+      function opensMine(space) {
+        return getAfter(/databases/$(database)/documents/spaces/$(space)).data.owner == me();
+      }
+
+      // Never list: whoever knows a code may look it up, and nobody may browse them.
+      allow get: if request.auth != null;
+      allow create: if request.auth != null && opensMine(request.resource.data.space);
+      allow delete: if request.auth != null && opensMine(resource.data.space);
+    }
+  }
+}

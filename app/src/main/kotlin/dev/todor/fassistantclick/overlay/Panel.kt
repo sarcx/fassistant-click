@@ -183,7 +183,7 @@ internal class Panel(private val service: ClickService) {
                     .also { eye = it }
             )
             addView(iconButton(ICON_SAVE, R.string.panel_save, scale) { service.save() }.also { save = it })
-            addView(iconButton(ICON_SCRIPTS, R.string.panel_scripts_title, scale) { service.showScripts() })
+            addView(iconButton(ICON_SCRIPTS, R.string.panel_scripts_title, scale) { service.openScripts() })
             addView(iconButton(ICON_STEPS, R.string.panel_steps, scale) { service.showSteps() })
             addView(iconButton(ICON_HIDE, R.string.panel_hide, scale) { service.hidePanel() })
         }

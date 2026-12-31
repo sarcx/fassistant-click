@@ -22,6 +22,7 @@ import android.widget.TextView
 import dev.todor.fassistantclick.R
 import dev.todor.fassistantclick.script.Script
 import dev.todor.fassistantclick.script.Step
+import dev.todor.fassistantclick.share.Cloud
 
 internal fun Context.dp(value: Int) = (value * resources.displayMetrics.density).toInt()
 
@@ -242,5 +243,50 @@ internal fun Context.askForName(initial: String, hintRes: Int, onChosen: (String
         .setView(field)
         .setNegativeButton(R.string.common_cancel, null)
         .setPositiveButton(R.string.common_save) { _, _ -> onChosen(field.text.toString().trim().ifEmpty { initial }) }
+        .show()
+}
+
+/** The space's name, or null when it is not one of this account's. */
+internal fun Context.spaceName(space: String?): String? = Cloud.spaces(this).find { it.id == space }?.name
+
+/** Where a script or group belongs, for the line under its name. Nothing to say when signed out. */
+internal fun Context.placeLine(space: String?): String? = when {
+    !Cloud.signedIn(this) -> null
+    space == null -> getString(R.string.place_personal)
+    else -> getString(R.string.place_shared, spaceName(space).orEmpty())
+}
+
+/** Says so when the deletion reaches other phones or people too. */
+internal fun Context.deleteQuestion(name: String, space: String?): String = when {
+    space != null -> getString(R.string.place_delete_shared, name, spaceName(space).orEmpty())
+    Cloud.signedIn(this) -> getString(R.string.place_delete_personal, name)
+    else -> getString(R.string.scripts_delete_confirm, name)
+}
+
+/** Offers every place but the one it is in. Taking something out of a space asks once more. */
+internal fun Context.choosePlace(name: String, space: String?, onChosen: (String?) -> Unit) {
+    val places = listOf(null to getString(R.string.place_personal)) + Cloud.spaces(this).map { it.id to it.name }
+    val others = places.filter { it.first != space }
+    if (others.isEmpty()) {
+        AlertDialog.Builder(this)
+            .setMessage(R.string.place_no_spaces)
+            .setPositiveButton(R.string.common_close, null)
+            .show()
+        return
+    }
+    AlertDialog.Builder(this)
+        .setTitle(getString(R.string.place_move_title, name))
+        .setItems(others.map { it.second }.toTypedArray()) { _, picked ->
+            if (space == null) {
+                onChosen(others[picked].first)
+                return@setItems
+            }
+            AlertDialog.Builder(this)
+                .setMessage(getString(R.string.place_move_out_question, name, spaceName(space).orEmpty()))
+                .setNegativeButton(R.string.common_cancel, null)
+                .setPositiveButton(R.string.place_move) { _, _ -> onChosen(others[picked].first) }
+                .show()
+        }
+        .setNegativeButton(R.string.common_cancel, null)
         .show()
 }

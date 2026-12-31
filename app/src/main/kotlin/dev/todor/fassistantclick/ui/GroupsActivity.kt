@@ -9,16 +9,17 @@ import dev.todor.fassistantclick.ClickService
 import dev.todor.fassistantclick.R
 import dev.todor.fassistantclick.script.Group
 import dev.todor.fassistantclick.script.Store
+import dev.todor.fassistantclick.share.Cloud
 
 /** Groups of scripts that run one after another, to make, change and run. */
-class GroupsActivity : SubScreen() {
+class GroupsActivity : ScriptScreen() {
 
     override fun onResume() {
         super.onResume()
-        render()
+        Cloud.sync(this)
     }
 
-    private fun render() {
+    override fun render() {
         val groups = Store.allGroups(this)
         val content = verticalLayout()
 
@@ -50,6 +51,7 @@ class GroupsActivity : SubScreen() {
         // A script deleted since the group was made is left out.
         val names = group.scriptIds.mapNotNull { Store.find(this@GroupsActivity, it)?.name }
         addView(caption(if (names.isEmpty()) getString(R.string.groups_no_scripts) else names.joinToString(" → ")))
+        placeLine(group.space)?.let { addView(caption(it)) }
         addView(
             horizontalLayout().apply {
                 setPadding(0, dp(6), 0, dp(2))
@@ -58,7 +60,9 @@ class GroupsActivity : SubScreen() {
                 addView(
                     smallButton(getString(R.string.scripts_rename)) {
                         askForName(group.name, R.string.groups_name_hint) { name ->
-                            Store.saveGroup(this@GroupsActivity, group.copy(name = name))
+                            // Read again, because a sync may have changed it while the name was typed.
+                            Store.findGroup(this@GroupsActivity, group.id)
+                                ?.let { Store.saveGroup(this@GroupsActivity, it.copy(name = name)) }
                             render()
                         }
                     }
@@ -66,7 +70,7 @@ class GroupsActivity : SubScreen() {
                 addView(
                     smallButton(getString(R.string.common_delete)) {
                         AlertDialog.Builder(this@GroupsActivity)
-                            .setMessage(getString(R.string.scripts_delete_confirm, group.name))
+                            .setMessage(deleteQuestion(group.name, group.space))
                             .setNegativeButton(R.string.common_cancel, null)
                             .setPositiveButton(R.string.common_delete) { _, _ ->
                                 Store.deleteGroup(this@GroupsActivity, group.id)
@@ -77,6 +81,29 @@ class GroupsActivity : SubScreen() {
                 )
             }
         )
+        if (Cloud.signedIn(this@GroupsActivity)) {
+            addView(
+                horizontalLayout().apply {
+                    addView(
+                        smallButton(getString(R.string.place_move)) {
+                            choosePlace(group.name, group.space) { move(group, it) }
+                        }
+                    )
+                }
+            )
+        }
+    }
+
+    /** Its personal scripts go along to a space, because the others could not run it without them. */
+    private fun move(group: Group, space: String?) {
+        val latest = Store.findGroup(this, group.id) ?: return
+        Store.saveGroup(this, latest.copy(space = space))
+        if (space != null) {
+            latest.scriptIds.distinct().mapNotNull { Store.find(this, it) }
+                .filter { it.space == null }
+                .forEach { Store.save(this, it.copy(space = space)) }
+        }
+        render()
     }
 
     private fun edit(group: Group) {

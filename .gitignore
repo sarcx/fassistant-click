@@ -6,6 +6,7 @@ local.properties
 *.iml
 .DS_Store
 .kotlin/
+firestore-debug.log
 
 # The signing key must never be committed: installed copies use it to decide an update is
 # genuine. See local.properties.example.

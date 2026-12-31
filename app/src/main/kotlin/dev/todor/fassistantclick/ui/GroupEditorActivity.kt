@@ -8,7 +8,7 @@ import dev.todor.fassistantclick.script.Group
 import dev.todor.fassistantclick.script.Store
 
 /** One group: which scripts it runs, in what order, and whether it starts over at the end. */
-class GroupEditorActivity : SubScreen() {
+class GroupEditorActivity : ScriptScreen() {
 
     companion object {
         const val EXTRA_GROUP_ID = "groupId"
@@ -21,12 +21,7 @@ class GroupEditorActivity : SubScreen() {
         groupId = intent.getStringExtra(EXTRA_GROUP_ID).orEmpty()
     }
 
-    override fun onResume() {
-        super.onResume()
-        render()
-    }
-
-    private fun render() {
+    override fun render() {
         val group = Store.findGroup(this, groupId)
         if (group == null) {
             finish()
@@ -95,7 +90,8 @@ class GroupEditorActivity : SubScreen() {
         AlertDialog.Builder(this)
             .setTitle(R.string.groups_add_script)
             .setItems(scripts.map { it.name }.toTypedArray()) { _, picked ->
-                save(group.copy(scriptIds = group.scriptIds + scripts[picked].id))
+                // Read again, because a sync may have changed it while the list was open.
+                Store.findGroup(this, groupId)?.let { save(it.copy(scriptIds = it.scriptIds + scripts[picked].id)) }
             }
             .setNegativeButton(R.string.common_cancel, null)
             .show()

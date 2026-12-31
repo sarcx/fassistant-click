@@ -101,6 +101,27 @@ another saved script, discards the changes you have not saved, or runs a group. 
 the app under "Groups of scripts", run several saved scripts one after another. Press 💾 to save the script under a
 name, drag the panel clear of your points, and press Start.
 
+### Accounts and sharing
+
+**Account and sharing** in the app signs in with an email and password. Scripts are then kept in
+step on all of that person's phones, and nobody else can read them. A script or group can be moved
+to a shared space, which other people join with an invite code and where every member can edit.
+Each step keeps one set of positions per screen size, so moving a point on one phone leaves phones
+with other screens alone.
+
+It runs on a Firebase project, reached over plain HTTPS. To set one up:
+
+1. On console.firebase.google.com, create a project. Analytics is not needed.
+2. Under Authentication, turn on the Email/Password sign-in method.
+3. Under Firestore Database, create a database named `(default)`, in production mode.
+4. On its Rules tab, replace everything with `firestore.rules` from this repository and publish.
+5. Put the project ID and the Web API key, from the project settings, in `gradle.properties`.
+
+Without step 5 the button is not shown. `firestore.rules` is the only thing that keeps people's
+scripts apart, so change it together with `FirebaseTest`, which runs against Firebase's emulator:
+
+    firebase emulators:exec --project demo-fclick "./gradlew :app:testDebugUnitTest --rerun-tasks"
+
 Scripts live as one JSON file each under `files/scripts/`, readable with
 `adb shell run-as dev.todor.fassistantclick`.
 

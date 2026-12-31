@@ -44,6 +44,10 @@ android {
         versionCode = appVersionCode
         versionName = appVersionName
         buildConfigField("String", "UPDATE_MANIFEST_URL", "\"$updateManifestUrl\"")
+        // Neither is a secret: both are readable in any APK. firestore.rules does the guarding.
+        listOf("FIREBASE_PROJECT", "FIREBASE_API_KEY").forEach { name ->
+            buildConfigField("String", name, "\"${providers.gradleProperty(name).get()}\"")
+        }
     }
 
     signingConfigs {
@@ -98,6 +102,12 @@ kotlin {
     compilerOptions {
         jvmTarget = JvmTarget.JVM_17
     }
+}
+
+dependencies {
+    testImplementation("junit:junit:4.13.2")
+    // Android's own org.json is only a stub off the phone.
+    testImplementation("org.json:json:20240303")
 }
 
 /**

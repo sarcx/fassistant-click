@@ -49,7 +49,10 @@ internal class StepSettings(private val context: Context) {
                                         // Going back to the kind it started as gets its points back,
                                         // so a misclick here does not mean placing the step again.
                                         edited = edited.withKind(kind)
-                                            .let { if (kind == step.kind) it.copy(points = step.points) else it }
+                                            .let {
+                                                if (kind != step.kind) return@let it
+                                                it.copy(points = step.points, placements = step.placements)
+                                            }
                                         fill()
                                     }.apply {
                                         if (kind == edited.kind) {
@@ -153,6 +156,8 @@ internal class StepSettings(private val context: Context) {
             ),
         )
     }
+
+    val showing: Boolean get() = dialog.showing
 
     fun close() = dialog.close()
 

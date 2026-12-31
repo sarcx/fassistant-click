@@ -1,13 +1,12 @@
 package dev.todor.fassistantclick.script
 
 import android.content.Context
-import android.util.DisplayMetrics
 import android.util.Log
-import android.view.WindowManager
 import dev.todor.fassistantclick.TAG
-import org.json.JSONArray
-import org.json.JSONObject
+import dev.todor.fassistantclick.share.Cloud
+import dev.todor.fassistantclick.share.Path
 import java.io.File
+import java.io.IOException
 
 /**
  * Scripts as one JSON file each under `files/scripts/`. No database: the sibling repo keeps its
@@ -22,22 +21,23 @@ object Store {
 
     fun all(context: Context): List<Script> =
         directory(context).listFiles { file -> file.extension == "json" }
-            ?.mapNotNull { file -> parse(file) { fromJson(context, it) } }
+            ?.mapNotNull { parse(it) { text -> Codec.script(text, Screen.of(context)) } }
             ?.sortedBy { it.createdAt }
             .orEmpty()
 
     fun find(context: Context, id: String?): Script? {
         if (id == null) return null
-        return parse(File(directory(context), "$id.json")) { fromJson(context, it) }
+        return parse(File(directory(context), "$id.json")) { Codec.script(it, Screen.of(context)) }
     }
 
     fun save(context: Context, script: Script) {
-        File(directory(context), "${script.id}.json").writeText(toJson(script).toString())
+        writeShared(context, Path.script(script.space, script.id), Codec.encode(script, Screen.of(context)))
+        Cloud.syncSoon(context)
     }
 
     fun delete(context: Context, id: String) {
-        File(directory(context), "$id.json").delete()
-        if (loadedId(context) == id) setLoadedId(context, null)
+        writeShared(context, Path.script(null, id), null)
+        Cloud.syncSoon(context)
     }
 
     /** [copyOf] makes this a duplicate: same steps and timings, new id and name. */
@@ -55,27 +55,40 @@ object Store {
 
     fun allGroups(context: Context): List<Group> =
         groupDirectory(context).listFiles { file -> file.extension == "json" }
-            ?.mapNotNull { parse(it, ::groupFromJson) }
+            ?.mapNotNull { parse(it, Codec::group) }
             ?.sortedBy { it.createdAt }
             .orEmpty()
 
     fun findGroup(context: Context, id: String): Group? =
-        parse(File(groupDirectory(context), "$id.json"), ::groupFromJson)
+        parse(File(groupDirectory(context), "$id.json"), Codec::group)
 
     fun saveGroup(context: Context, group: Group) {
-        File(groupDirectory(context), "${group.id}.json").writeText(
-            JSONObject().apply {
-                put("id", group.id)
-                put("name", group.name)
-                put("scriptIds", JSONArray(group.scriptIds))
-                put("startOver", group.startOver)
-                put("createdAt", group.createdAt)
-            }.toString()
-        )
+        writeShared(context, Path.group(group.space, group.id), Codec.encode(group))
+        Cloud.syncSoon(context)
     }
 
     fun deleteGroup(context: Context, id: String) {
-        File(groupDirectory(context), "$id.json").delete()
+        writeShared(context, Path.group(null, id), null)
+        Cloud.syncSoon(context)
+    }
+
+    /** Every script and group as the text that goes to the cloud, by where it belongs there. */
+    fun shared(context: Context): Map<Path, String> =
+        all(context).associate { Path.script(it.space, it.id) to Codec.encode(it, Screen.of(context)) } +
+            allGroups(context).associate { Path.group(it.space, it.id) to Codec.encode(it) }
+
+    /**
+     * Writes the file at [path], or deletes it when [text] is null. Each id has one file here,
+     * so writing it at another place moves it there.
+     */
+    fun writeShared(context: Context, path: Path, text: String?) {
+        val file = File(if (path.isGroup) groupDirectory(context) else directory(context), "${path.id}.json")
+        if (text != null) {
+            file.replaceText(Codec.onDisk(text, path.place.takeIf { it != Path.PERSONAL }))
+            return
+        }
+        file.delete()
+        if (!path.isGroup && path.id == loadedId(context)) setLoadedId(context, null)
     }
 
     fun loadedId(context: Context): String? =
@@ -100,10 +113,10 @@ object Store {
     fun newId() =
         System.currentTimeMillis().toString(36) + "-" + (0..0xFFFF).random().toString(16)
 
-    private fun <T> parse(file: File, from: (JSONObject) -> T): T? {
+    private fun <T> parse(file: File, from: (String) -> T): T? {
         if (!file.isFile) return null
         return try {
-            from(JSONObject(file.readText()))
+            from(file.readText())
         } catch (problem: Exception) {
             // A script we cannot parse is a script the user has lost; say so in the log rather
             // than crashing the screen that lists them.
@@ -111,90 +124,11 @@ object Store {
             null
         }
     }
+}
 
-    private fun toJson(script: Script) = JSONObject().apply {
-        put("id", script.id)
-        put("name", script.name)
-        put("repeats", script.repeats)
-        put("countdownMs", script.countdownMs)
-        put("createdAt", script.createdAt)
-        put("steps", JSONArray().apply {
-            script.steps.forEach { step ->
-                put(JSONObject().apply {
-                    put("kind", step.kind.name)
-                    put("durationMs", step.durationMs)
-                    put("delayMs", step.delayMs)
-                    put("fingers", step.fingers)
-                    put("repetitions", step.repetitions)
-                    put("randomise", step.randomise)
-                    put("packageName", step.packageName)
-                    put("name", step.name)
-                    put("points", JSONArray().apply {
-                        step.points.forEach { point ->
-                            put(JSONObject().apply {
-                                put("x", point.x.toDouble())
-                                put("y", point.y.toDouble())
-                            })
-                        }
-                    })
-                })
-            }
-        })
-    }
-
-    private fun fromJson(context: Context, json: JSONObject): Script {
-        val steps = json.optJSONArray("steps") ?: JSONArray()
-        return Script(
-            id = json.getString("id"),
-            name = json.getString("name"),
-            repeats = json.optInt("repeats", 1),
-            countdownMs = json.optLong("countdownMs", 3_000L),
-            createdAt = json.optLong("createdAt", 0L),
-            steps = (0 until steps.length()).map { index ->
-                val step = steps.getJSONObject(index)
-                val points = step.optJSONArray("points") ?: pointsFrom0120(context, step)
-                Step(
-                    kind = kindOf(step.optString("kind")),
-                    durationMs = step.optLong("durationMs", 60L),
-                    delayMs = step.optLong("delayMs", 300L),
-                    fingers = step.optInt("fingers", 2),
-                    repetitions = step.optInt("repetitions", 1).coerceAtLeast(1),
-                    randomise = step.optBoolean("randomise", true),
-                    packageName = step.optString("packageName").ifEmpty { null },
-                    name = step.optString("name"),
-                    points = (0 until points.length()).map { at ->
-                        val point = points.getJSONObject(at)
-                        Pt(point.getDouble("x").toFloat(), point.getDouble("y").toFloat())
-                    },
-                )
-            },
-        )
-    }
-
-    /** Version 0.1.20 kept a step's points once per screen size. This picks out this phone's. */
-    private fun pointsFrom0120(context: Context, step: JSONObject): JSONArray {
-        val saved = step.optJSONArray("placements") ?: return JSONArray()
-        val placements = (0 until saved.length()).map { saved.getJSONObject(it) }
-        val size = DisplayMetrics()
-        @Suppress("DEPRECATION")
-        context.applicationContext.getSystemService(WindowManager::class.java).defaultDisplay.getRealMetrics(size)
-        val sides = listOf(size.widthPixels, size.heightPixels).sorted()
-        val here = placements.find { it.optString("screen") == sides.joinToString("x") }
-        return (here ?: placements.firstOrNull())?.optJSONArray("points") ?: JSONArray()
-    }
-
-    private fun groupFromJson(json: JSONObject): Group {
-        val ids = json.optJSONArray("scriptIds") ?: JSONArray()
-        return Group(
-            id = json.getString("id"),
-            name = json.getString("name"),
-            scriptIds = (0 until ids.length()).map { ids.getString(it) },
-            startOver = json.optBoolean("startOver", true),
-            createdAt = json.optLong("createdAt", 0L),
-        )
-    }
-
-    /** A kind this build no longer has, such as the old pinches, becomes a tap to place again. */
-    private fun kindOf(name: String) =
-        Kind.entries.firstOrNull { it.name == name } ?: Kind.TAP
+/** All or nothing. A half-written script cannot be read, and to a sync that looks like a deletion. */
+internal fun File.replaceText(text: String) {
+    val fresh = File("$path.new")
+    fresh.writeText(text)
+    if (!fresh.renameTo(this)) throw IOException("could not replace $name")
 }

@@ -5,7 +5,7 @@
          no way to aim, so the app is inert but still installs and runs. -->
     <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
 
-    <!-- Self-update: one configurable URL, nothing else leaves the phone. -->
+    <!-- Self-update from one configurable URL, and the account once somebody signs in. -->
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
 
@@ -52,6 +52,17 @@
             android:name=".ui.StepEditorActivity"
             android:exported="false"
             android:parentActivityName=".ui.ScriptEditorActivity" />
+
+        <activity
+            android:name=".ui.AccountActivity"
+            android:exported="false"
+            android:label="@string/main_account"
+            android:parentActivityName=".ui.MainActivity" />
+
+        <activity
+            android:name=".ui.SpaceActivity"
+            android:exported="false"
+            android:parentActivityName=".ui.AccountActivity" />
 
         <activity
             android:name=".ui.SettingsActivity"

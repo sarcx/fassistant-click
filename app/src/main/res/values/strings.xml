@@ -28,6 +28,7 @@
     <string name="main_loaded_none">No script loaded</string>
     <string name="main_manage_scripts">Manage scripts</string>
     <string name="main_manage_groups">Groups of scripts</string>
+    <string name="main_account">Account and sharing</string>
 
     <string name="main_phone">This phone</string>
     <string name="main_caps">Allows %1$d strokes in one gesture, lasting up to %2$d ms.</string>
@@ -152,6 +153,71 @@
     <string name="groups_start_over_hint">Each script runs as many times as its own repeat count says. A script set to start over runs once per pass, so the scripts after it get their turn.</string>
     <string name="group_empty">This group has no scripts yet.</string>
     <string name="group_problem">In \"%1$s\": %2$s</string>
+
+    <!-- Account and sharing -->
+    <string name="cloud_about">Sign in to keep your scripts in step on all your phones. They are personal until you move one to a shared space.</string>
+    <string name="cloud_email">Email</string>
+    <string name="cloud_password">Password, at least 6 characters</string>
+    <string name="cloud_sign_in">Sign in</string>
+    <string name="cloud_create_account">Create an account</string>
+    <string name="cloud_forgot">Send a password reset email</string>
+    <string name="cloud_reset_sent">Sent, if there is an account with that email.</string>
+    <string name="cloud_uploads_hint">Signing in adds every script and group on this phone to the account.</string>
+    <string name="cloud_working">Working…</string>
+    <string name="cloud_syncing">Syncing…</string>
+    <string name="cloud_synced">Synced at %1$s.</string>
+    <string name="cloud_failed">Not synced: %1$s</string>
+    <string name="cloud_sync_now">Sync now</string>
+    <string name="cloud_spaces">Shared spaces</string>
+    <string name="cloud_spaces_about">Everyone in a space can change, run and delete what is in it. Your personal scripts stay out of sight.</string>
+    <string name="cloud_new_space">Create a shared space</string>
+    <string name="cloud_space_default">Shared scripts</string>
+    <string name="cloud_space_name">Name of the space</string>
+    <string name="cloud_join">Join with an invite code</string>
+    <string name="cloud_code_hint">Invite code</string>
+    <string name="cloud_bad_code">No shared space has this code. Check it, or ask for a new one.</string>
+    <string name="cloud_sign_out">Sign out</string>
+    <string name="cloud_sign_out_question">Keep the scripts on this phone? Kept ones are added to whichever account signs in here next. Removed ones stay in your account.</string>
+    <string name="cloud_keep_scripts">Keep</string>
+    <string name="cloud_remove_scripts">Remove</string>
+    <string name="cloud_copy_name">%1$s (other version)</string>
+    <string name="cloud_email_taken">There is already an account with this email. Sign in instead.</string>
+    <string name="cloud_bad_email">Enter a valid email address.</string>
+    <string name="cloud_weak_password">The password needs at least 6 characters.</string>
+    <string name="cloud_bad_login">Wrong email or password.</string>
+    <string name="cloud_signed_out">This sign-in is no longer valid. Sign out, keep the scripts, and sign in again.</string>
+    <string name="cloud_too_many">Too many requests for now. Try again later.</string>
+    <string name="cloud_no_access">This account may not do that.</string>
+    <string name="cloud_refused">The server answered %1$s</string>
+    <string name="cloud_busy">Other phones are changing the same scripts. It will try again soon.</string>
+    <string name="cloud_offline">The server cannot be reached. Check the internet connection.</string>
+
+    <!-- Where a script or group belongs -->
+    <string name="place_personal">Personal</string>
+    <string name="place_shared">Shared in %1$s</string>
+    <string name="place_move">Move</string>
+    <string name="place_move_title">Move \"%1$s\" to</string>
+    <string name="place_move_out_question">\"%1$s\" will disappear for everyone else in \"%2$s\". To keep it there as well, duplicate it instead.</string>
+    <string name="place_no_spaces">You have no shared spaces yet. Create or join one under Account and sharing.</string>
+    <string name="place_delete_personal">Delete \"%1$s\" from all your phones?</string>
+    <string name="place_delete_shared">Delete \"%1$s\" for everyone in \"%2$s\"?</string>
+
+    <!-- One shared space -->
+    <string name="space_contents">Scripts and groups</string>
+    <string name="space_empty">Nothing here yet.</string>
+    <string name="space_move_hint">To share one, press Move next to it in the list of scripts or groups.</string>
+    <string name="space_invite">Invite code</string>
+    <string name="space_invite_hint">Anyone with this code can join. A new code stops the old one from working, and changes nothing for those already in.</string>
+    <string name="space_send_code">Send the code</string>
+    <string name="space_invitation">Join \"%1$s\" in Fassistant Click with this code: %2$s</string>
+    <string name="space_new_code">Make a new code</string>
+    <string name="space_members">Members</string>
+    <string name="space_no_members">Nobody has joined yet.</string>
+    <string name="space_remove_question">Remove %1$s? They keep a personal copy of the scripts, and the invite code changes.</string>
+    <string name="space_leave">Leave the space</string>
+    <string name="space_leave_question">Leave \"%1$s\"? Its scripts stay with you as personal copies.</string>
+    <string name="space_delete">Delete the space</string>
+    <string name="space_delete_question">Delete \"%1$s\"? Everyone in it keeps its scripts as personal copies.</string>
 
     <!-- Step list, opened from the panel's gear -->
     <string name="step_list_title">Steps</string>

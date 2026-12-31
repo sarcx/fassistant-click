@@ -9,15 +9,16 @@ import dev.todor.fassistantclick.ClickService
 import dev.todor.fassistantclick.R
 import dev.todor.fassistantclick.script.Script
 import dev.todor.fassistantclick.script.Store
+import dev.todor.fassistantclick.share.Cloud
 
-class ScriptsActivity : SubScreen() {
+class ScriptsActivity : ScriptScreen() {
 
     override fun onResume() {
         super.onResume()
-        render()
+        Cloud.sync(this)
     }
 
-    private fun render() {
+    override fun render() {
         val scripts = Store.all(this)
         val loadedId = Store.loadedId(this)
         val content = verticalLayout()
@@ -47,7 +48,7 @@ class ScriptsActivity : SubScreen() {
 
     private fun row(script: Script, loaded: Boolean): View = verticalLayout(0).apply {
         addView(body(script.name))
-        addView(caption(stepCount(script)))
+        addView(caption(listOfNotNull(stepCount(script), placeLine(script.space)).joinToString(" · ")))
         addView(
             horizontalLayout().apply {
                 setPadding(0, dp(6), 0, dp(2))
@@ -67,7 +68,9 @@ class ScriptsActivity : SubScreen() {
                 addView(
                     smallButton(getString(R.string.scripts_rename)) {
                         askForName(script.name, R.string.scripts_name_hint) { name ->
-                            Store.save(this@ScriptsActivity, script.copy(name = name))
+                            // Read again, because a sync may have changed it while the name was typed.
+                            Store.find(this@ScriptsActivity, script.id)
+                                ?.let { Store.save(this@ScriptsActivity, it.copy(name = name)) }
                             render()
                         }
                     }
@@ -76,6 +79,17 @@ class ScriptsActivity : SubScreen() {
         )
         addView(
             horizontalLayout().apply {
+                if (Cloud.signedIn(this@ScriptsActivity)) {
+                    addView(
+                        smallButton(getString(R.string.place_move)) {
+                            choosePlace(script.name, script.space) { space ->
+                                Store.find(this@ScriptsActivity, script.id)
+                                    ?.let { Store.save(this@ScriptsActivity, it.copy(space = space)) }
+                                render()
+                            }
+                        }
+                    )
+                }
                 addView(
                     smallButton(getString(R.string.scripts_duplicate)) {
                         Store.create(
@@ -89,7 +103,7 @@ class ScriptsActivity : SubScreen() {
                 addView(
                     smallButton(getString(R.string.common_delete)) {
                         AlertDialog.Builder(this@ScriptsActivity)
-                            .setMessage(getString(R.string.scripts_delete_confirm, script.name))
+                            .setMessage(deleteQuestion(script.name, script.space))
                             .setNegativeButton(R.string.common_cancel, null)
                             .setPositiveButton(R.string.common_delete) { _, _ ->
                                 // Only when it was the panel's, so an unsaved new script there survives.
