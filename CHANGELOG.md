@@ -1,5 +1,23 @@
 # Changelog
 
+## 0.1.20
+
+Phones can now share their scripts. Connect them to the same shared space, and a script or group
+changed on any phone reaches the others. Every connected phone can edit everything.
+
+The space is a private GitHub repository of yours. On each phone, open "Shared space" from the
+main screen and enter the repository and an access token for it. The screen lists the steps.
+Connecting uploads the scripts already on that phone, and syncing needs no button after that: it
+happens after each save, when you open 📂 or the app, and every few minutes while the
+accessibility service is on.
+
+Point positions are kept for each screen size. A script arriving from a phone with a different
+screen has its points scaled to fit. Drag any that are off and press 💾: that correction stays
+with your screen size, and later changes from other phones do not undo it.
+
+If two phones change the same script's steps before they have synced, both versions are kept, the
+second one as "(other version)". Deleting a script deletes it from every connected phone.
+
 ## 0.1.19
 
 Scripts can now be put into groups that run them one after another. In the app, tap "Groups of

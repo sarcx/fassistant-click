@@ -101,6 +101,11 @@ another saved script, discards the changes you have not saved, or runs a group. 
 the app under "Groups of scripts", run several saved scripts one after another. Press 💾 to save the script under a
 name, drag the panel clear of your points, and press Start.
 
+**Shared space** in the app connects the phone to a private GitHub repository. Connected phones
+share every script and group, and any of them can edit. Each step keeps one set of positions per
+screen size, so moving a point on one phone leaves phones with other screens alone. The merge
+rules are in `share/Sync.kt` and `share/Merge.kt`, and `./gradlew :app:testDebugUnitTest` tests them.
+
 Scripts live as one JSON file each under `files/scripts/`, readable with
 `adb shell run-as dev.todor.fassistantclick`.
 

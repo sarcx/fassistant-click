@@ -100,6 +100,12 @@ kotlin {
     }
 }
 
+dependencies {
+    testImplementation("junit:junit:4.13.2")
+    // Android's own org.json is only a stub off the phone.
+    testImplementation("org.json:json:20240303")
+}
+
 /**
  * Produces everything a release needs: the APK under a versioned name for humans, a copy under a
  * stable name so an update URL never has to change, and the manifest the app polls.

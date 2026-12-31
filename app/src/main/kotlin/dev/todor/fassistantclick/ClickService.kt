@@ -33,6 +33,7 @@ import dev.todor.fassistantclick.script.Pt
 import dev.todor.fassistantclick.script.Script
 import dev.todor.fassistantclick.script.Step
 import dev.todor.fassistantclick.script.Store
+import dev.todor.fassistantclick.share.Space
 import dev.todor.fassistantclick.ui.MainActivity
 import dev.todor.fassistantclick.ui.dpf
 import dev.todor.fassistantclick.ui.laidOut
@@ -61,6 +62,9 @@ class ClickService : AccessibilityService(), Runner.Host {
     private var dialog: OverlayDialog? = null
     private var stepList: StepList? = null
     private val markers = mutableListOf<Marker>()
+
+    /** Whether [dialog] last showed the script list and not the name to save under. */
+    private var scriptsOpen = false
 
     /** The loaded script as edited on screen. Only [save] writes it to disk. */
     private var draft: Script? = null
@@ -99,6 +103,7 @@ class ClickService : AccessibilityService(), Runner.Host {
         // check it against.
         Log.i(TAG, "connected: maxStrokes=${Gestures.maxStrokes} maxDurationMs=${Gestures.maxDurationMs}")
         if (Grants.overlay(this)) showPanel()
+        Space.syncRegularly(this)
     }
 
     override fun onUnbind(intent: Intent?): Boolean {
@@ -147,6 +152,13 @@ class ClickService : AccessibilityService(), Runner.Host {
         stepList?.update(draft())
     }
 
+    /** While true, a sync leaves the loaded script alone and picks it up after the save. */
+    val editing: Boolean get() = unsaved || settings?.showing == true
+
+    fun onSynced() {
+        if (scriptsOpen && dialog?.showing == true) showScripts()
+    }
+
     /** Asks for the name first, filled in with the current one. A blank name keeps it. */
     fun save() {
         val script = draft()
@@ -155,6 +167,7 @@ class ClickService : AccessibilityService(), Runner.Host {
             return
         }
         val prompt = dialog ?: return
+        scriptsOpen = false
         val name = EditText(this).apply {
             inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_SENTENCES
             setSingleLine()
@@ -191,11 +204,19 @@ class ClickService : AccessibilityService(), Runner.Host {
      * group, to run it. Loading throws away unsaved edits, and so does Discard, which goes back to
      * the saved version.
      */
-    fun showScripts() {
+    fun openScripts() {
+        showScripts()
+        Space.sync(this)
+    }
+
+    /** Also redraws the list when a sync ends while it is open. */
+    private fun showScripts() {
         val picker = dialog ?: return
+        scriptsOpen = true
         val loadedId = if (fresh) null else Store.loadedId(this)
         val rows = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         if (unsaved) rows.addView(note(getString(R.string.panel_scripts_unsaved)))
+        if (Space.connected(this)) rows.addView(note(Space.status ?: getString(R.string.space_syncing)))
         val scripts = Store.all(this)
         if (scripts.isEmpty()) rows.addView(note(getString(R.string.panel_scripts_empty)))
         scripts.forEach { script ->
@@ -595,6 +616,7 @@ class ClickService : AccessibilityService(), Runner.Host {
     private fun teardown() {
         runner.stop()
         settings?.close()
+        Space.stopSyncingRegularly()
         dialog?.close()
         stepList?.close()
         clearMarkers()

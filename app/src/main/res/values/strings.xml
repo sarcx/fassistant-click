@@ -28,6 +28,7 @@
     <string name="main_loaded_none">No script loaded</string>
     <string name="main_manage_scripts">Manage scripts</string>
     <string name="main_manage_groups">Groups of scripts</string>
+    <string name="main_space">Shared space</string>
 
     <string name="main_phone">This phone</string>
     <string name="main_caps">Allows %1$d strokes in one gesture, lasting up to %2$d ms.</string>
@@ -152,6 +153,32 @@
     <string name="groups_start_over_hint">Each script runs as many times as its own repeat count says. A script set to start over runs once per pass, so the scripts after it get their turn.</string>
     <string name="group_empty">This group has no scripts yet.</string>
     <string name="group_problem">In \"%1$s\": %2$s</string>
+
+    <!-- Shared space -->
+    <string name="space_about">Phones connected to the same space share all their scripts and groups. Change one on any phone and the others follow. Where the points sit is kept separately for each screen size, so moving a point here does not move it on a phone with a different screen.</string>
+    <string name="space_setup">Connect this phone</string>
+    <string name="space_setup_steps">1. On github.com, create a private repository.\n2. Create a fine-grained personal access token that can reach only that repository, with the Contents permission set to Read and write.\n3. Enter both here, on every phone.</string>
+    <string name="space_repo_hint">owner/repository</string>
+    <string name="space_key_hint">Access token</string>
+    <string name="space_connect">Connect</string>
+    <string name="space_connecting">Connecting…</string>
+    <string name="space_uploads_hint">Connecting adds every script and group on this phone to the space.</string>
+    <string name="space_connected">Connected to %1$s</string>
+    <string name="space_syncing">Syncing…</string>
+    <string name="space_synced">Synced at %1$s.</string>
+    <string name="space_failed">Not synced: %1$s</string>
+    <string name="space_sync_now">Sync now</string>
+    <string name="space_disconnect">Disconnect</string>
+    <string name="space_disconnect_hint">Disconnecting keeps the scripts on this phone and in the space.</string>
+    <string name="space_copy_name">%1$s (other version)</string>
+    <string name="space_delete_confirm">Delete \"%1$s\" from every connected phone?</string>
+    <string name="space_missing">Enter the repository as owner/repository, and its access token.</string>
+    <string name="space_public">This repository is public, so anyone could read your scripts. Use a private one.</string>
+    <string name="space_bad_key">GitHub did not accept the access token. It may have expired.</string>
+    <string name="space_no_access">GitHub refused. Check that the token can read and write the repository\'s contents.</string>
+    <string name="space_not_found">GitHub cannot find the repository, or the token cannot reach it.</string>
+    <string name="space_busy">Other phones are changing the same scripts. It will try again soon.</string>
+    <string name="space_offline">GitHub cannot be reached. Check the internet connection.</string>
 
     <!-- Step list, opened from the panel's gear -->
     <string name="step_list_title">Steps</string>

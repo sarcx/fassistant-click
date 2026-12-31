@@ -3,9 +3,9 @@ package dev.todor.fassistantclick.script
 import android.content.Context
 import android.util.Log
 import dev.todor.fassistantclick.TAG
-import org.json.JSONArray
-import org.json.JSONObject
+import dev.todor.fassistantclick.share.Space
 import java.io.File
+import java.io.IOException
 
 /**
  * Scripts as one JSON file each under `files/scripts/`. No database: the sibling repo keeps its
@@ -20,22 +20,24 @@ object Store {
 
     fun all(context: Context): List<Script> =
         directory(context).listFiles { file -> file.extension == "json" }
-            ?.mapNotNull { parse(it, ::fromJson) }
+            ?.mapNotNull { parse(it) { text -> Codec.script(text, Screen.of(context)) } }
             ?.sortedBy { it.createdAt }
             .orEmpty()
 
     fun find(context: Context, id: String?): Script? {
         if (id == null) return null
-        return parse(File(directory(context), "$id.json"), ::fromJson)
+        return parse(File(directory(context), "$id.json")) { Codec.script(it, Screen.of(context)) }
     }
 
     fun save(context: Context, script: Script) {
-        File(directory(context), "${script.id}.json").writeText(toJson(script).toString())
+        File(directory(context), "${script.id}.json").replaceText(Codec.encode(script, Screen.of(context)))
+        Space.syncSoon(context)
     }
 
     fun delete(context: Context, id: String) {
         File(directory(context), "$id.json").delete()
         if (loadedId(context) == id) setLoadedId(context, null)
+        Space.syncSoon(context)
     }
 
     /** [copyOf] makes this a duplicate: same steps and timings, new id and name. */
@@ -53,28 +55,41 @@ object Store {
 
     fun allGroups(context: Context): List<Group> =
         groupDirectory(context).listFiles { file -> file.extension == "json" }
-            ?.mapNotNull { parse(it, ::groupFromJson) }
+            ?.mapNotNull { parse(it, Codec::group) }
             ?.sortedBy { it.createdAt }
             .orEmpty()
 
     fun findGroup(context: Context, id: String): Group? =
-        parse(File(groupDirectory(context), "$id.json"), ::groupFromJson)
+        parse(File(groupDirectory(context), "$id.json"), Codec::group)
 
     fun saveGroup(context: Context, group: Group) {
-        File(groupDirectory(context), "${group.id}.json").writeText(
-            JSONObject().apply {
-                put("id", group.id)
-                put("name", group.name)
-                put("scriptIds", JSONArray(group.scriptIds))
-                put("startOver", group.startOver)
-                put("createdAt", group.createdAt)
-            }.toString()
-        )
+        File(groupDirectory(context), "${group.id}.json").replaceText(Codec.encode(group))
+        Space.syncSoon(context)
     }
 
     fun deleteGroup(context: Context, id: String) {
         File(groupDirectory(context), "$id.json").delete()
+        Space.syncSoon(context)
     }
+
+    /** Every script and group as the text that is shared, by its path in the shared space. */
+    fun shared(context: Context): Map<String, String> =
+        all(context).associate { sharedPath(it.id) to Codec.encode(it, Screen.of(context)) } +
+            allGroups(context).associate { "$GROUP_DIRECTORY/${it.id}.json" to Codec.encode(it) }
+
+    /** Takes over a file from the shared space, or its deletion when [text] is null. */
+    fun writeShared(context: Context, path: String, text: String?) {
+        val file = File(context.filesDir, path)
+        if (text != null) {
+            file.parentFile?.mkdirs()
+            file.replaceText(text)
+            return
+        }
+        file.delete()
+        if (path == sharedPath(loadedId(context))) setLoadedId(context, null)
+    }
+
+    fun sharedPath(scriptId: String?) = "$DIRECTORY/$scriptId.json"
 
     fun loadedId(context: Context): String? =
         prefs(context).getString(KEY_LOADED, null)
@@ -98,10 +113,10 @@ object Store {
     fun newId() =
         System.currentTimeMillis().toString(36) + "-" + (0..0xFFFF).random().toString(16)
 
-    private fun <T> parse(file: File, from: (JSONObject) -> T): T? {
+    private fun <T> parse(file: File, from: (String) -> T): T? {
         if (!file.isFile) return null
         return try {
-            from(JSONObject(file.readText()))
+            from(file.readText())
         } catch (problem: Exception) {
             // A script we cannot parse is a script the user has lost; say so in the log rather
             // than crashing the screen that lists them.
@@ -109,78 +124,11 @@ object Store {
             null
         }
     }
+}
 
-    private fun toJson(script: Script) = JSONObject().apply {
-        put("id", script.id)
-        put("name", script.name)
-        put("repeats", script.repeats)
-        put("countdownMs", script.countdownMs)
-        put("createdAt", script.createdAt)
-        put("steps", JSONArray().apply {
-            script.steps.forEach { step ->
-                put(JSONObject().apply {
-                    put("kind", step.kind.name)
-                    put("durationMs", step.durationMs)
-                    put("delayMs", step.delayMs)
-                    put("fingers", step.fingers)
-                    put("repetitions", step.repetitions)
-                    put("randomise", step.randomise)
-                    put("packageName", step.packageName)
-                    put("name", step.name)
-                    put("points", JSONArray().apply {
-                        step.points.forEach { point ->
-                            put(JSONObject().apply {
-                                put("x", point.x.toDouble())
-                                put("y", point.y.toDouble())
-                            })
-                        }
-                    })
-                })
-            }
-        })
-    }
-
-    private fun fromJson(json: JSONObject): Script {
-        val steps = json.optJSONArray("steps") ?: JSONArray()
-        return Script(
-            id = json.getString("id"),
-            name = json.getString("name"),
-            repeats = json.optInt("repeats", 1),
-            countdownMs = json.optLong("countdownMs", 3_000L),
-            createdAt = json.optLong("createdAt", 0L),
-            steps = (0 until steps.length()).map { index ->
-                val step = steps.getJSONObject(index)
-                val points = step.optJSONArray("points") ?: JSONArray()
-                Step(
-                    kind = kindOf(step.optString("kind")),
-                    durationMs = step.optLong("durationMs", 60L),
-                    delayMs = step.optLong("delayMs", 300L),
-                    fingers = step.optInt("fingers", 2),
-                    repetitions = step.optInt("repetitions", 1).coerceAtLeast(1),
-                    randomise = step.optBoolean("randomise", true),
-                    packageName = step.optString("packageName").ifEmpty { null },
-                    name = step.optString("name"),
-                    points = (0 until points.length()).map { at ->
-                        val point = points.getJSONObject(at)
-                        Pt(point.getDouble("x").toFloat(), point.getDouble("y").toFloat())
-                    },
-                )
-            },
-        )
-    }
-
-    private fun groupFromJson(json: JSONObject): Group {
-        val ids = json.optJSONArray("scriptIds") ?: JSONArray()
-        return Group(
-            id = json.getString("id"),
-            name = json.getString("name"),
-            scriptIds = (0 until ids.length()).map { ids.getString(it) },
-            startOver = json.optBoolean("startOver", true),
-            createdAt = json.optLong("createdAt", 0L),
-        )
-    }
-
-    /** A kind this build no longer has, such as the old pinches, becomes a tap to place again. */
-    private fun kindOf(name: String) =
-        Kind.entries.firstOrNull { it.name == name } ?: Kind.TAP
+/** All or nothing. A half-written script cannot be read, and to a sync that looks like a deletion. */
+internal fun File.replaceText(text: String) {
+    val fresh = File("$path.new")
+    fresh.writeText(text)
+    if (!fresh.renameTo(this)) throw IOException("could not replace $name")
 }
