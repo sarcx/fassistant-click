@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.18
+
+In the step list, the up and down arrows are gone. Each step has a handle, ☰, on its right: hold
+it and drag the step up or down. The other steps slide out of the way to show where it will land,
+and letting go moves it there. As before, the change is unsaved until you press 💾.
+
 ## 0.1.17
 
 The step markers now disappear while a script runs and come back when it ends or is stopped.

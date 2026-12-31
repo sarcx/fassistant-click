@@ -1,8 +1,11 @@
 package dev.todor.fassistantclick.overlay
 
+import android.annotation.SuppressLint
 import android.content.Context
 import android.content.res.ColorStateList
 import android.view.Gravity
+import android.view.MotionEvent
+import android.view.View
 import android.view.ViewGroup
 import android.widget.CheckBox
 import android.widget.LinearLayout
@@ -16,7 +19,7 @@ import dev.todor.fassistantclick.ui.dpf
 
 /**
  * Every step of the panel's script in order, opened from the panel's gear. Tapping a step opens
- * its settings on top of the list; the arrows move it up or down, and ▶ runs the script from it.
+ * its settings on top of the list; dragging its handle moves it, and ▶ runs the script from it.
  * A tick at the top makes the script start over each time it reaches its end.
  *
  * The list stays open while a step is edited, and [update] redraws it after every change, so it
@@ -70,6 +73,7 @@ internal class StepList(
             )
         }
         val steps = script?.steps.orEmpty()
+        val stepRows = mutableListOf<View>()
         if (steps.isEmpty()) {
             rows.addView(
                 TextView(context).apply {
@@ -126,14 +130,19 @@ internal class StepList(
                         }
                     )
                     addView(
-                        arrow("↑", R.string.step_list_up, enabled = index > 0) { onMove(index, index - 1) }
-                    )
-                    addView(
-                        arrow("↓", R.string.step_list_down, enabled = index < steps.size - 1) {
-                            onMove(index, index + 1)
+                        TextView(context).apply {
+                            text = "\u2630"
+                            textSize = 20f
+                            setTextColor(OVERLAY_INK)
+                            alpha = 0.7f
+                            gravity = Gravity.CENTER
+                            contentDescription = context.getString(R.string.step_list_drag)
+                            minimumWidth = context.dpf(44f)
+                            minimumHeight = context.dpf(44f)
+                            attachDragging(this, index, stepRows)
                         }
                     )
-                }
+                }.also { stepRows += it }
             )
         }
     }
@@ -144,10 +153,48 @@ internal class StepList(
         return if (step.kind == Kind.OPEN_APP && app != null) "$kind: ${Apps.label(context, app)}" else kind
     }
 
-    /** A disabled arrow keeps its place, so the arrows stay lined up from row to row. */
-    private fun arrow(glyph: String, descriptionRes: Int, enabled: Boolean, onClick: () -> Unit) =
-        context.overlayPill(glyph, 1.2f) { if (enabled) onClick() }.apply {
-            contentDescription = context.getString(descriptionRes)
-            alpha = if (enabled) 1f else 0.25f
+    /**
+     * Moves the row with the finger. The rows it passes slide out of its way, so the gap shows where
+     * it will land, and letting go moves the step there.
+     */
+    @SuppressLint("ClickableViewAccessibility")
+    private fun attachDragging(handle: View, from: Int, stepRows: List<View>) {
+        var downY = 0f
+        var target = from
+        handle.setOnTouchListener { _, event ->
+            val row = stepRows[from]
+            when (event.actionMasked) {
+                MotionEvent.ACTION_DOWN -> {
+                    // The dialog scrolls, and would otherwise take the drag for itself.
+                    handle.parent.requestDisallowInterceptTouchEvent(true)
+                    downY = event.rawY
+                    target = from
+                    row.translationZ = context.dpf(6f).toFloat()
+                }
+
+                MotionEvent.ACTION_MOVE -> {
+                    row.translationY = event.rawY - downY
+                    val middle = row.top + row.height / 2f + row.translationY
+                    target = stepRows.indexOfFirst { middle < it.bottom }.let { if (it < 0) stepRows.lastIndex else it }
+                    stepRows.forEachIndexed { at, other ->
+                        if (at == from) return@forEachIndexed
+                        other.translationY = when {
+                            at in (from + 1)..target -> -row.height.toFloat()
+                            at in target until from -> row.height.toFloat()
+                            else -> 0f
+                        }
+                    }
+                }
+
+                MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
+                    stepRows.forEach {
+                        it.translationY = 0f
+                        it.translationZ = 0f
+                    }
+                    if (target != from) onMove(from, target)
+                }
+            }
+            true
         }
+    }
 }
