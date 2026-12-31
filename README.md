@@ -54,9 +54,10 @@ A dispatched gesture is a real touch, not a message addressed to an app. It goes
 window sits at those coordinates — including this app's own tap-point markers, which by definition
 sit exactly there. Two consequences shape the code:
 
-- **Markers are their own overlay windows**, touchable while you drag them and carrying
-  `FLAG_NOT_TOUCHABLE` for the length of a run. Without that second state a marker swallows the
-  gesture it is aiming, the run reports success, and nothing happens.
+- **Markers are their own overlay windows**, and they are removed for the length of a run. A
+  touchable marker would swallow the gesture it is aiming. Even a `FLAG_NOT_TOUCHABLE` one still
+  covers the button under it, and a button that filters touches while covered (a tapjacking guard,
+  common on confirm and payment buttons) ignores the tap.
 - **The panel has to stay touchable** so Stop is reachable. So a run whose points sit under the
   panel is refused up front, with the step number, rather than starting and appearing to work.
 
@@ -133,9 +134,10 @@ install:
    writes the setting without consulting that list — but the sibling repo learned that a low
    `targetSdk` buys less than the docs imply. If it turns out not to be listed, raise
    `targetSdk` to 28; it costs nothing this app relies on.
-2. **Does a dispatched tap actually get eaten by a touchable overlay of ours?** The code assumes
-   yes, which is why markers go non-touchable during a run. If the assumption is wrong the app
-   still works — it is just being careful for no reason.
+2. **Does removing the markers during a run fix every button that ignored our taps?** It should
+   for buttons that refuse a touch when something covers the spot touched. The panel stays on
+   screen, so a button that refuses touches while anything covers any part of its app would still
+   ignore them.
 
 ## Status
 

@@ -50,11 +50,7 @@ private const val CLOCK_TICK_MS = 100L
 internal class Panel(private val service: ClickService) {
 
     private val windows = service.getSystemService(WindowManager::class.java)
-    private val params = overlayParams(
-        ViewGroup.LayoutParams.WRAP_CONTENT,
-        ViewGroup.LayoutParams.WRAP_CONTENT,
-        touchable = true,
-    )
+    private val params = overlayParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT)
 
     private var root: LinearLayout? = null
     private var editing: View? = null

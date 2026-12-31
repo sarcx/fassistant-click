@@ -328,7 +328,7 @@ class ClickService : AccessibilityService(), Runner.Host {
 
     private fun refreshMarkers() {
         clearMarkers()
-        if (panel?.visible != true || !markersShown) return
+        if (panel?.visible != true || !markersShown || runner.busy) return
         val script = draft() ?: return
         val windows = getSystemService(WindowManager::class.java)
 
@@ -348,9 +348,6 @@ class ClickService : AccessibilityService(), Runner.Host {
                     label = markerLabel(stepIndex, pointIndex, step),
                     colour = markerColour(step, pointIndex),
                     start = point,
-                    // Set up front rather than after the window is added: a marker that is
-                    // touchable for even one frame of a run can swallow its own gesture.
-                    touchable = !runner.busy,
                     rectangle = !step.kind.touch,
                     onMoved = move@{ moved ->
                         val current = draft() ?: return@move
@@ -516,7 +513,7 @@ class ClickService : AccessibilityService(), Runner.Host {
 
     override fun onRunnerChanged() {
         panel?.render()
-        markers.forEach { it.setTouchable(!runner.busy) }
+        if (runner.busy) clearMarkers() else if (markers.isEmpty()) refreshMarkers()
 
         val running = runner.script
         if (runner.busy && running != null) {

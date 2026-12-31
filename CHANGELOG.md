@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.1.17
+
+The step markers now disappear while a script runs and come back when it ends or is stopped.
+Some apps protect important buttons by ignoring any tap made while another window covers them,
+and a marker sitting on a button covered it, even though taps went through the marker. Such a
+button now gets pressed. The run panel still shows which step is next.
+
 ## 0.1.16
 
 The save button on the panel is now a floppy disk, 💾, in place of the tick.

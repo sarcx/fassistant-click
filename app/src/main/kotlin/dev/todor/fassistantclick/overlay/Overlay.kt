@@ -32,22 +32,13 @@ internal fun overlayWindowType(): Int =
         WindowManager.LayoutParams.TYPE_PHONE
     }
 
-internal fun overlayParams(width: Int, height: Int, touchable: Boolean): WindowManager.LayoutParams {
-    var flags = WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
+internal fun overlayParams(width: Int, height: Int): WindowManager.LayoutParams {
+    val flags = WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
         WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN or
         WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS
-    if (!touchable) flags = flags or WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE
 
     return WindowManager.LayoutParams(width, height, overlayWindowType(), flags, PixelFormat.TRANSLUCENT).apply {
         gravity = Gravity.TOP or Gravity.START
-    }
-}
-
-internal fun WindowManager.LayoutParams.setTouchable(touchable: Boolean) {
-    flags = if (touchable) {
-        flags and WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE.inv()
-    } else {
-        flags or WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE
     }
 }
 

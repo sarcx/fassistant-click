@@ -17,9 +17,9 @@ import kotlin.math.abs
 /**
  * One point of one step, as its own overlay window so it can be dragged with a finger.
  *
- * The window is touchable while you are aiming and not touchable while a run is going. That
- * second state is the whole reason this is a separate window: a dispatched tap is a real touch,
- * so a touchable marker sitting exactly where the tap lands would swallow its own gesture.
+ * Markers exist only while no run is going. Even a window that lets touches through still
+ * covers what is under it, and a button that guards against tapjacking ignores any tap it
+ * receives while covered.
  */
 internal class Marker(
     private val context: Context,
@@ -27,7 +27,6 @@ internal class Marker(
     private val label: String,
     private val colour: Int,
     start: Pt,
-    touchable: Boolean,
     /** A small rectangle instead of a circle, for a step that does not touch the screen. */
     private val rectangle: Boolean,
     private val onMoved: (Pt) -> Unit,
@@ -38,9 +37,8 @@ internal class Marker(
     private val height = if (rectangle) size * 3 / 4 else size
     private val slop = context.dpf(4f)
     private val view = MarkerView(context, label, colour, rectangle)
-    private val params = overlayParams(width, height, touchable)
+    private val params = overlayParams(width, height)
 
-    private var touchable = touchable
     private var attached = false
     private var downX = 0f
     private var downY = 0f
@@ -51,15 +49,9 @@ internal class Marker(
     var point: Pt = start
         private set
 
-    private companion object {
-        /** How much a marker fades while a run has it locked. */
-        const val DIMMED = 0.65f
-    }
-
     init {
         params.x = (start.x - width / 2f).toInt()
         params.y = (start.y - height / 2f).toInt()
-        view.alpha = if (touchable) 1f else DIMMED
         attachDragging()
     }
 
@@ -73,18 +65,6 @@ internal class Marker(
         if (!attached) return
         view.detachFrom(windows)
         attached = false
-    }
-
-    /**
-     * A no-op when nothing changes. The runner reports on every step, and pushing a window
-     * update per marker per gesture would be a lot of churn at a 50 ms repeat rate.
-     */
-    fun setTouchable(value: Boolean) {
-        if (touchable == value) return
-        touchable = value
-        params.setTouchable(value)
-        view.alpha = if (value) 1f else DIMMED
-        if (attached) windows.updateViewLayout(view, params)
     }
 
     fun bounds() = Rect(params.x, params.y, params.x + width, params.y + height)
