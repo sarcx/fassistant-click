@@ -9,6 +9,7 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.CheckBox
 import android.widget.LinearLayout
+import android.widget.ScrollView
 import android.widget.TextView
 import dev.todor.fassistantclick.R
 import dev.todor.fassistantclick.script.Apps
@@ -32,8 +33,9 @@ internal class StepList(
     private val onStartFrom: (Int) -> Unit,
     private val onStartOver: (Boolean) -> Unit,
     private val onOpenApp: () -> Unit,
+    onClosed: () -> Unit,
 ) {
-    private val dialog = OverlayDialog(context)
+    private val dialog = OverlayDialog(context, onClosed)
     private val rows = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
 
     fun show(script: Script?) {
@@ -55,6 +57,8 @@ internal class StepList(
     fun update(script: Script?) {
         if (dialog.showing) fill(script)
     }
+
+    val showing: Boolean get() = dialog.showing
 
     fun close() = dialog.close()
 
@@ -155,43 +159,85 @@ internal class StepList(
 
     /**
      * Moves the row with the finger. The rows it passes slide out of its way, so the gap shows where
-     * it will land, and letting go moves the step there.
+     * it will land, and letting go moves the step there. Held near the top or bottom of a list too
+     * long for the screen, it scrolls the list.
      */
     @SuppressLint("ClickableViewAccessibility")
     private fun attachDragging(handle: View, from: Int, stepRows: List<View>) {
         var downY = 0f
+        var fingerY = 0f
+        var downScroll = 0
         var target = from
-        handle.setOnTouchListener { _, event ->
+
+        fun scroller() = generateSequence(handle.parent) { it.parent }.filterIsInstance<ScrollView>().first()
+
+        fun follow() {
             val row = stepRows[from]
+            row.translationY = (fingerY - downY + scroller().scrollY - downScroll).coerceIn(
+                (stepRows.first().top - row.top).toFloat(),
+                (stepRows.last().top - row.top).toFloat(),
+            )
+            val middle = row.top + row.height / 2f + row.translationY
+            target = stepRows.indexOfFirst { middle < it.bottom }
+            stepRows.forEachIndexed { at, other ->
+                if (at == from) return@forEachIndexed
+                other.translationY = when {
+                    at in (from + 1)..target -> -row.height.toFloat()
+                    at in target until from -> row.height.toFloat()
+                    else -> 0f
+                }
+            }
+        }
+
+        val scrollAtEdge = object : Runnable {
+            override fun run() {
+                val scroller = scroller()
+                val top = IntArray(2).also { scroller.getLocationOnScreen(it) }[1]
+                val edge = context.dpf(64f)
+                val direction = when {
+                    fingerY < top + edge -> -1
+                    fingerY > top + scroller.height - edge -> 1
+                    else -> 0
+                }
+                if (direction != 0) {
+                    scroller.scrollBy(0, direction * context.dpf(6f))
+                    follow()
+                }
+                handle.postOnAnimation(this)
+            }
+        }
+
+        handle.setOnTouchListener { _, event ->
             when (event.actionMasked) {
                 MotionEvent.ACTION_DOWN -> {
                     // The dialog scrolls, and would otherwise take the drag for itself.
                     handle.parent.requestDisallowInterceptTouchEvent(true)
                     downY = event.rawY
+                    fingerY = downY
+                    downScroll = scroller().scrollY
                     target = from
-                    row.translationZ = context.dpf(6f).toFloat()
+                    stepRows[from].translationZ = context.dpf(6f).toFloat()
                 }
 
                 MotionEvent.ACTION_MOVE -> {
-                    row.translationY = event.rawY - downY
-                    val middle = row.top + row.height / 2f + row.translationY
-                    target = stepRows.indexOfFirst { middle < it.bottom }.let { if (it < 0) stepRows.lastIndex else it }
-                    stepRows.forEachIndexed { at, other ->
-                        if (at == from) return@forEachIndexed
-                        other.translationY = when {
-                            at in (from + 1)..target -> -row.height.toFloat()
-                            at in target until from -> row.height.toFloat()
-                            else -> 0f
-                        }
-                    }
+                    // Started by a move, so that resting a finger on a handle near the edge does nothing.
+                    handle.removeCallbacks(scrollAtEdge)
+                    handle.postOnAnimation(scrollAtEdge)
+                    fingerY = event.rawY
+                    follow()
                 }
 
                 MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
+                    handle.removeCallbacks(scrollAtEdge)
                     stepRows.forEach {
                         it.translationY = 0f
                         it.translationZ = 0f
                     }
-                    if (target != from) onMove(from, target)
+                    // Posted, because the move replaces these rows. Removing the one being touched makes
+                    // Android cancel its touch, which would come back here in the middle of the change.
+                    if (event.actionMasked == MotionEvent.ACTION_UP && target != from) {
+                        rows.post { onMove(from, target) }
+                    }
                 }
             }
             true

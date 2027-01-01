@@ -20,9 +20,9 @@ import dev.todor.fassistantclick.ui.dpf
  *
  * The window is focusable, which is what lets a text field bring up the keyboard. That also makes
  * it modal, which is what we want while something is being edited. Back and a tap on the dimmed
- * part both close it.
+ * part both close it, and [onClosed] is told however it happened.
  */
-internal class OverlayDialog(private val context: Context) {
+internal class OverlayDialog(private val context: Context, private val onClosed: () -> Unit = {}) {
 
     private val windows = context.getSystemService(WindowManager::class.java)
     private var root: View? = null
@@ -94,8 +94,10 @@ internal class OverlayDialog(private val context: Context) {
     val showing: Boolean get() = root != null
 
     fun close() {
-        root?.detachFrom(windows)
+        val view = root ?: return
+        view.detachFrom(windows)
         root = null
+        onClosed()
     }
 
     /** Pushes the buttons after it to the right-hand end of the row. */

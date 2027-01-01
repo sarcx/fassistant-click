@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.1.23
+
+Dragging a step in the step list works again. Letting go of it used to crash the app, which made
+the panel disappear.
+
+The step markers are hidden while the step list is open. They used to come back on top of it after
+a change, and could catch the drag meant for a step.
+
+In a list too long for the screen, hold the step near the top or bottom edge and the list scrolls.
+
 ## 0.1.22
 
 Start runs the script right away. The 3-second countdown is gone, along with its setting. A run

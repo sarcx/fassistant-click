@@ -109,6 +109,7 @@ class ClickService : AccessibilityService(), Runner.Host {
                 stepList?.close()
                 openApp()
             },
+            onClosed = ::refreshMarkers,
         )
         // The two ceilings, on this phone, once — so a puzzling refusal later has a number to
         // check it against.
@@ -399,6 +400,7 @@ class ClickService : AccessibilityService(), Runner.Host {
     /** The panel's gear: every step of the loaded script, to open and reorder. */
     fun showSteps() {
         stepList?.show(draft())
+        refreshMarkers()
     }
 
     /** Replaces the step at [index], or appends it when [index] is one past the end. */
@@ -428,7 +430,8 @@ class ClickService : AccessibilityService(), Runner.Host {
 
     private fun refreshMarkers() {
         clearMarkers()
-        if (panel?.visible != true || !markersShown || runner.busy) return
+        // A marker added while the list is open would lie on top of it and take its touches.
+        if (panel?.visible != true || !markersShown || runner.busy || stepList?.showing == true) return
         val script = draft() ?: return
         val windows = getSystemService(WindowManager::class.java)
 
