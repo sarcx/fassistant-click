@@ -8,8 +8,8 @@ import dev.todor.fassistantclick.script.Step
 import kotlin.random.Random
 
 /**
- * Walks a script: countdown, then one gesture at a time, waiting each step's own delay before
- * moving on, for as many passes as the script asks for.
+ * Walks a script one gesture at a time, waiting each step's own delay before moving on,
+ * for as many passes as the script asks for.
  *
  * Steps are chained off the dispatch callback rather than off a fixed clock, so a phone that
  * takes longer than asked to deliver a gesture falls behind instead of overlapping gestures.
@@ -24,10 +24,9 @@ class Runner(private val host: Host) {
         fun onRunnerFinished()
     }
 
-    enum class State { IDLE, COUNTDOWN, RUNNING, PAUSED }
+    enum class State { IDLE, RUNNING, PAUSED }
 
     private val handler = Handler(Looper.getMainLooper())
-    private val countdownTick = Runnable { tick() }
     private val stepTick = Runnable { runStep() }
 
     var state = State.IDLE
@@ -39,8 +38,6 @@ class Runner(private val host: Host) {
     var pass = 0
         private set
     var stepIndex = 0
-        private set
-    var countdownLeft = 0
         private set
 
     /**
@@ -59,9 +56,11 @@ class Runner(private val host: Host) {
 
     val busy: Boolean get() = state != State.IDLE
 
-    /** [fromStep] is where the first pass begins. Every later pass starts at the top. */
-    fun start(toRun: Script, fromStep: Int = 0) {
-        handler.removeCallbacks(countdownTick)
+    /**
+     * [fromStep] is where the first pass begins. Every later pass starts at the top. [leadMs] is how
+     * long our own windows get to leave the screen, so that the first gesture does not land on them.
+     */
+    fun start(toRun: Script, fromStep: Int, leadMs: Long) {
         handler.removeCallbacks(stepTick)
         script = toRun
         pass = 1
@@ -69,17 +68,10 @@ class Runner(private val host: Host) {
         repeated = 0
         pausePending = false
 
-        countdownLeft = ((toRun.countdownMs + 999L) / 1000L).toInt()
-        nextStepAt = SystemClock.uptimeMillis() + countdownLeft * 1_000L
-        if (countdownLeft > 0) {
-            state = State.COUNTDOWN
-            host.onRunnerChanged()
-            handler.postDelayed(countdownTick, 1_000L)
-        } else {
-            state = State.RUNNING
-            host.onRunnerChanged()
-            runStep()
-        }
+        nextStepAt = SystemClock.uptimeMillis() + leadMs
+        state = State.RUNNING
+        host.onRunnerChanged()
+        handler.postDelayed(stepTick, leadMs)
     }
 
     fun stop() {
@@ -87,18 +79,9 @@ class Runner(private val host: Host) {
     }
 
     fun pause() {
-        when (state) {
-            State.RUNNING -> {
-                pausePending = true
-                host.onRunnerChanged()
-            }
-            State.COUNTDOWN -> {
-                handler.removeCallbacks(countdownTick)
-                state = State.PAUSED
-                host.onRunnerChanged()
-            }
-            else -> Unit
-        }
+        if (state != State.RUNNING) return
+        pausePending = true
+        host.onRunnerChanged()
     }
 
     fun resume() {
@@ -107,18 +90,6 @@ class Runner(private val host: Host) {
         pausePending = false
         host.onRunnerChanged()
         runStep()
-    }
-
-    private fun tick() {
-        if (state != State.COUNTDOWN) return
-        countdownLeft--
-        if (countdownLeft > 0) {
-            host.onRunnerChanged()
-            handler.postDelayed(countdownTick, 1_000L)
-        } else {
-            state = State.RUNNING
-            runStep()
-        }
     }
 
     private fun runStep() {
@@ -182,13 +153,11 @@ class Runner(private val host: Host) {
     }
 
     private fun reset() {
-        handler.removeCallbacks(countdownTick)
         handler.removeCallbacks(stepTick)
         state = State.IDLE
         pass = 0
         stepIndex = 0
         repeated = 0
-        countdownLeft = 0
         nextStepAt = 0L
         pausePending = false
         host.onRunnerChanged()

@@ -33,9 +33,9 @@ difference between them is entirely how the strokes are laid out in time and spa
 | Curved swipe | 3 | 1 | one path with a `quadTo` through the middle point |
 | Taps at once | *n* | *n* | one zero-length path per point, all starting at t=0 |
 
-Two steps are not gestures at all. **Back** presses Android's Back button through
+Three steps are not gestures at all. **Back** and **Home** press Android's own buttons through
 `performGlobalAction`. **Open app** starts the chosen app, or brings it to the front, through its
-launcher intent. Neither touches anything, so neither needs points. On screen each is a small
+launcher intent. None of them touches anything, so none needs points. On screen each is a small
 rectangle rather than a circle, there only so there is something to tap to edit it and to drag
 out of the way.
 
@@ -96,10 +96,11 @@ that upgrades an installed copy in place.
 Then, on the phone: **Show the panel**, open whatever you are automating and press **+**. Each
 new tap starts in the middle of the screen; drag it to where it belongs, and tap it for its
 settings, including an optional name. The gear lists every step, to open or reorder, and has the
-"Start over when it ends" tick that makes the script loop until you press Stop. The folder loads
-another saved script, discards the changes you have not saved, or runs a group. Groups, made in
-the app under "Groups of scripts", run several saved scripts one after another. Press 💾 to save the script under a
-name, drag the panel clear of your points, and press Start.
+"Start over when it ends" tick that makes the script loop until you press Stop. The folder
+saves the script under a name, starts a new one, loads or deletes a saved one, discards the
+changes you have not saved, or runs a group. Its button turns blue while there is something to save.
+Groups, made in the app under "Groups of scripts", run several saved scripts one after another.
+Drag the panel clear of your points, and press Start.
 
 ### Accounts and sharing
 
@@ -143,7 +144,6 @@ case the panel cannot cover: an endless run whose panel has been dragged half of
 - Gesture recording. Replaying a fixed sequence is what this does; recording a live interaction
   with another app would need to observe touches without consuming them, which the accessibility
   API does not appear to offer.
-- Cloud sync, accounts, or sharing scripts between phones.
 - Anything that needs root: input injection outside the accessibility API, silent install.
 
 ## Unknowns

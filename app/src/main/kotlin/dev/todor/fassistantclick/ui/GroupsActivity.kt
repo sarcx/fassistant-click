@@ -120,6 +120,6 @@ internal fun Activity.runGroup(group: Group) {
         Toast.makeText(this, R.string.run_service_off, Toast.LENGTH_SHORT).show()
         return
     }
-    service.startGroup(group)
+    service.startGroup(group, fromApp = true)
     if (service.runner.busy) moveTaskToBack(true)
 }

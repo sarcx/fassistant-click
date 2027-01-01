@@ -3,6 +3,7 @@ package dev.todor.fassistantclick.overlay
 import android.annotation.SuppressLint
 import android.graphics.Rect
 import android.graphics.Typeface
+import android.graphics.drawable.GradientDrawable
 import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
@@ -17,6 +18,7 @@ import dev.todor.fassistantclick.ClickService
 import dev.todor.fassistantclick.Prefs
 import dev.todor.fassistantclick.R
 import dev.todor.fassistantclick.gesture.Runner
+import dev.todor.fassistantclick.script.Kind
 import dev.todor.fassistantclick.ui.dpf
 import kotlin.math.abs
 
@@ -27,7 +29,7 @@ private const val ICON_STOP = "■︎"
 private const val ICON_PAUSE = "⏸︎"
 private const val ICON_RESUME = "▶︎"
 private const val ICON_BACK = "↩︎"
-private const val ICON_SAVE = "💾︎"
+private const val ICON_HOME = "\uD83C\uDFE0\uFE0E"
 private const val ICON_STEPS = "⚙︎"
 private const val ICON_SCRIPTS = "\uD83D\uDCC2\uFE0E"
 private const val ICON_HIDE = "✕"
@@ -56,7 +58,7 @@ internal class Panel(private val service: ClickService) {
     private var editing: View? = null
     private var running: View? = null
     private var pauseResume: TextView? = null
-    private var save: TextView? = null
+    private var scripts: TextView? = null
     private var eye: TextView? = null
     private var stepNumber: TextView? = null
     private var timeLeft: TextView? = null
@@ -99,7 +101,7 @@ internal class Panel(private val service: ClickService) {
         editing = null
         running = null
         pauseResume = null
-        save = null
+        scripts = null
         eye = null
         stepNumber = null
         timeLeft = null
@@ -125,7 +127,8 @@ internal class Panel(private val service: ClickService) {
             contentDescription = service.getString(if (paused) R.string.panel_resume else R.string.panel_pause)
         }
 
-        save?.setTextColor(if (service.unsaved) OVERLAY_ACCENT else OVERLAY_INK)
+        // The button and not its icon, because a phone may draw the icon as an emoji with its own colours.
+        (scripts?.background as? GradientDrawable)?.setColor(if (service.unsaved) OVERLAY_ACCENT else OVERLAY_PILL)
         eye?.alpha = if (service.markersShown) 1f else 0.35f
 
         clock.removeCallbacks(tick)
@@ -172,18 +175,21 @@ internal class Panel(private val service: ClickService) {
 
         val editButtons = LinearLayout(service).apply {
             orientation = LinearLayout.VERTICAL
-            addView(iconButton(ICON_TAP, R.string.panel_add_tap, scale) { service.addTapStep() })
+            addView(iconButton(ICON_TAP, R.string.panel_add_tap, scale) { service.addStep(Kind.TAP) })
             addView(
                 iconButton(ICON_START, R.string.panel_start, scale) { service.startRun() }
                     .apply { setTextColor(OVERLAY_ACCENT) }
             )
-            addView(iconButton(ICON_BACK, R.string.panel_back, scale) { service.addBackStep() })
+            addView(iconButton(ICON_BACK, R.string.panel_back, scale) { service.addStep(Kind.BACK) })
+            addView(iconButton(ICON_HOME, R.string.panel_home, scale) { service.addStep(Kind.HOME) })
             addView(
                 iconButton(ICON_EYE, R.string.panel_markers, scale) { service.toggleMarkers() }
                     .also { eye = it }
             )
-            addView(iconButton(ICON_SAVE, R.string.panel_save, scale) { service.save() }.also { save = it })
-            addView(iconButton(ICON_SCRIPTS, R.string.panel_scripts_title, scale) { service.openScripts() })
+            addView(
+                iconButton(ICON_SCRIPTS, R.string.panel_scripts_title, scale) { service.openScripts() }
+                    .also { scripts = it }
+            )
             addView(iconButton(ICON_STEPS, R.string.panel_steps, scale) { service.showSteps() })
             addView(iconButton(ICON_HIDE, R.string.panel_hide, scale) { service.hidePanel() })
         }

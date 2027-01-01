@@ -8,7 +8,8 @@ import android.graphics.Rect
 import android.graphics.Typeface
 import android.text.InputType
 import android.util.Log
-import android.view.View
+import android.view.Gravity
+import android.view.ViewGroup
 import android.view.WindowManager
 import android.view.accessibility.AccessibilityEvent
 import android.widget.EditText
@@ -35,9 +36,11 @@ import dev.todor.fassistantclick.script.Step
 import dev.todor.fassistantclick.script.Store
 import dev.todor.fassistantclick.share.Cloud
 import dev.todor.fassistantclick.ui.MainActivity
+import dev.todor.fassistantclick.ui.deleteQuestion
 import dev.todor.fassistantclick.ui.dpf
 import dev.todor.fassistantclick.ui.laidOut
 import dev.todor.fassistantclick.ui.placeLine
+import dev.todor.fassistantclick.ui.stepCount
 import java.io.File
 
 const val TAG = "fclick"
@@ -55,6 +58,12 @@ class ClickService : AccessibilityService(), Runner.Host {
         @Volatile
         var instance: ClickService? = null
             private set
+
+        /** Time for the markers and dialogs to leave the screen before the first gesture. */
+        private const val LEAD_MS = 200L
+
+        /** Time for the whole app to leave it, when the run was started from there. */
+        private const val LEAD_FROM_APP_MS = 1_000L
     }
 
     val runner = Runner(this)
@@ -65,7 +74,7 @@ class ClickService : AccessibilityService(), Runner.Host {
     private var stepList: StepList? = null
     private val markers = mutableListOf<Marker>()
 
-    /** Whether [dialog] last showed the script list and not the name to save under. */
+    /** Whether [dialog] last showed the script list and not a question asked from it. */
     private var scriptsOpen = false
 
     /** The loaded script as edited on screen. Only [save] writes it to disk. */
@@ -165,12 +174,8 @@ class ClickService : AccessibilityService(), Runner.Host {
     }
 
     /** Asks for the name first, filled in with the current one. A blank name keeps it. */
-    fun save() {
-        val script = draft()
-        if (script == null) {
-            say(getString(R.string.run_no_script))
-            return
-        }
+    private fun save() {
+        val script = draft() ?: return
         val prompt = dialog ?: return
         scriptsOpen = false
         val name = EditText(this).apply {
@@ -209,9 +214,9 @@ class ClickService : AccessibilityService(), Runner.Host {
     }
 
     /**
-     * The panel's folder: every saved script, to load one in place of what is on screen, and every
-     * group, to run it. Loading throws away unsaved edits, and so does Discard, which goes back to
-     * the saved version.
+     * The panel's folder, where scripts are saved, started afresh, loaded and deleted, and groups are
+     * run. Loading and starting afresh throw away unsaved edits, and so does Discard, which goes back
+     * to the saved version.
      */
     fun openScripts() {
         showScripts()
@@ -224,30 +229,65 @@ class ClickService : AccessibilityService(), Runner.Host {
         scriptsOpen = true
         val loadedId = if (fresh) null else Store.loadedId(this)
         val rows = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        rows.addView(
+            LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                setPadding(0, dpf(4f), 0, dpf(8f))
+                if (draft() != null) {
+                    addView(
+                        overlayPill(getString(R.string.common_save), 1f) { save() }
+                            .apply { setTextColor(OVERLAY_ACCENT) }
+                    )
+                }
+                addView(
+                    overlayPill(getString(R.string.scripts_new), 1f) {
+                        picker.close()
+                        Store.setLoadedId(this@ClickService, null)
+                        refresh()
+                        say(getString(R.string.panel_scripts_started))
+                    }
+                )
+                if (unsaved) {
+                    addView(
+                        overlayPill(getString(R.string.panel_scripts_discard), 1f) {
+                            picker.close()
+                            refresh()
+                            say(getString(R.string.panel_scripts_discarded))
+                        }.apply { setTextColor(OVERLAY_DANGER) }
+                    )
+                }
+            }
+        )
         if (unsaved) rows.addView(note(getString(R.string.panel_scripts_unsaved)))
         if (Cloud.signedIn(this)) rows.addView(note(Cloud.status ?: getString(R.string.cloud_syncing)))
         val scripts = Store.all(this)
         if (scripts.isEmpty()) rows.addView(note(getString(R.string.panel_scripts_empty)))
         scripts.forEach { script ->
+            val name = TextView(this).apply {
+                val details = listOfNotNull(stepCount(script), placeLine(script.space)).joinToString(" · ")
+                text = getString(R.string.panel_scripts_row, script.name, details)
+                textSize = 16f
+                setTextColor(if (script.id == loadedId) OVERLAY_ACCENT else OVERLAY_INK)
+                if (script.id == loadedId) setTypeface(typeface, Typeface.BOLD)
+                setPadding(0, dpf(10f), 0, dpf(10f))
+                setOnClickListener {
+                    picker.close()
+                    Store.setLoadedId(this@ClickService, script.id)
+                    refresh()
+                    say(getString(R.string.panel_scripts_loaded, script.name))
+                }
+            }
             rows.addView(
-                TextView(this).apply {
-                    val steps = resources.getQuantityString(
-                        R.plurals.scripts_step_count,
-                        script.steps.size,
-                        script.steps.size,
+                LinearLayout(this).apply {
+                    orientation = LinearLayout.HORIZONTAL
+                    gravity = Gravity.CENTER_VERTICAL
+                    addView(name, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+                    addView(
+                        overlayPill("✕", 1.2f) { askToDelete(script) }.apply {
+                            contentDescription = getString(R.string.common_delete)
+                            setTextColor(OVERLAY_DANGER)
+                        }
                     )
-                    val details = listOfNotNull(steps, placeLine(script.space)).joinToString(" · ")
-                    text = getString(R.string.panel_scripts_row, script.name, details)
-                    textSize = 16f
-                    setTextColor(if (script.id == loadedId) OVERLAY_ACCENT else OVERLAY_INK)
-                    if (script.id == loadedId) setTypeface(typeface, Typeface.BOLD)
-                    setPadding(0, dpf(10f), 0, dpf(10f))
-                    setOnClickListener {
-                        picker.close()
-                        Store.setLoadedId(this@ClickService, script.id)
-                        refresh()
-                        say(getString(R.string.panel_scripts_loaded, script.name))
-                    }
                 }
             )
         }
@@ -267,22 +307,33 @@ class ClickService : AccessibilityService(), Runner.Host {
                 }
             )
         }
-        val discard = overlayPill(getString(R.string.panel_scripts_discard), 1f) {
-            picker.close()
-            refresh()
-            say(getString(R.string.panel_scripts_discarded))
-        }.apply {
-            setTextColor(OVERLAY_DANGER)
-            visibility = if (unsaved) View.VISIBLE else View.GONE
-        }
         picker.show(
             title = getString(R.string.panel_scripts_title),
             body = rows,
             buttons = listOf(
-                discard,
                 picker.spacer(),
                 overlayPill(getString(R.string.common_close), 1f) { picker.close() }
                     .apply { setTextColor(OVERLAY_ACCENT) },
+            ),
+        )
+    }
+
+    /** Returns to the script list either way, because there may be more to clear out. */
+    private fun askToDelete(script: Script) {
+        val prompt = dialog ?: return
+        scriptsOpen = false
+        prompt.show(
+            title = getString(R.string.common_delete),
+            body = note(deleteQuestion(script.name, script.space)),
+            buttons = listOf(
+                prompt.spacer(),
+                overlayPill(getString(R.string.common_cancel), 1f) { showScripts() },
+                overlayPill(getString(R.string.common_delete), 1f) {
+                    val wasLoaded = Store.loadedId(this) == script.id
+                    Store.delete(this, script.id)
+                    if (wasLoaded) refresh()
+                    showScripts()
+                }.apply { setTextColor(OVERLAY_DANGER) },
             ),
         )
     }
@@ -433,6 +484,7 @@ class ClickService : AccessibilityService(), Runner.Host {
     private fun markerLabel(stepIndex: Int, pointIndex: Int, step: Step) = when {
         step.kind == Kind.OPEN_APP -> "${stepIndex + 1}\u2197"
         step.kind == Kind.BACK -> "${stepIndex + 1}\u21A9"
+        step.kind == Kind.HOME -> "${stepIndex + 1}\uD83C\uDFE0\uFE0E"
         step.requiredPoints > 1 -> "${stepIndex + 1}.${pointIndex + 1}"
         else -> "${stepIndex + 1}"
     }
@@ -447,33 +499,26 @@ class ClickService : AccessibilityService(), Runner.Host {
     // ---- adding steps ----
 
     /**
-     * The panel's one editing shortcut: append a tap in the middle of the screen, ready to drag.
-     * With nothing loaded it starts a new script in memory, so the panel works on its own from a
-     * fresh install. Nothing reaches the disk until Save.
+     * The panel's editing shortcuts: append a step, in the middle of the screen if it is a tap, ready
+     * to drag. With nothing loaded it starts a new script in memory, so the panel works on its own
+     * from a fresh install. Nothing reaches the disk until Save.
      */
-    fun addTapStep() {
-        // A new step out of sight would look like + doing nothing.
+    fun addStep(kind: Kind) {
+        // A new step out of sight would look like the button doing nothing.
         markersShown = true
-        putStep(draftOrNew().steps.size, laidOut(Step(kind = Kind.TAP)))
-    }
-
-    /** Appends a step that presses Android's Back button. It needs no placing. */
-    fun addBackStep() {
-        markersShown = true
-        putStep(draftOrNew().steps.size, Step(kind = Kind.BACK))
-    }
-
-    private fun draftOrNew(): Script = draft() ?: Script(
-        id = Store.newId(),
-        name = getString(R.string.scripts_default_name, Store.all(this).size + 1),
-    ).also {
-        draft = it
-        fresh = true
+        val script = draft() ?: Script(
+            id = Store.newId(),
+            name = getString(R.string.scripts_default_name, Store.all(this).size + 1),
+        ).also {
+            draft = it
+            fresh = true
+        }
+        putStep(script.steps.size, laidOut(Step().withKind(kind)))
     }
 
     // ---- running ----
 
-    fun startRun(fromStep: Int = 0) {
+    fun startRun(fromStep: Int = 0, fromApp: Boolean = false) {
         val script = draft()
         if (script == null) {
             say(getString(R.string.run_no_script))
@@ -486,14 +531,14 @@ class ClickService : AccessibilityService(), Runner.Host {
         }
         // The list would cover the very screen the run is about to tap.
         stepList?.close()
-        runner.start(script, fromStep)
+        runner.start(script, fromStep, if (fromApp) LEAD_FROM_APP_MS else LEAD_MS)
     }
 
     /**
      * Runs the group's scripts, as saved, one after another. They become one long script, so the
-     * run panel counts steps across all of them, and the first script's countdown goes first.
+     * run panel counts steps across all of them.
      */
-    fun startGroup(group: Group) {
+    fun startGroup(group: Group, fromApp: Boolean = false) {
         val members = group.scriptIds.mapNotNull { Store.find(this, it) }
         if (members.isEmpty()) {
             say(getString(R.string.group_empty))
@@ -513,8 +558,9 @@ class ClickService : AccessibilityService(), Runner.Host {
                 name = group.name,
                 steps = members.flatMap { member -> List(member.repeats.coerceAtLeast(1)) { member.steps }.flatten() },
                 repeats = if (group.startOver) 0 else 1,
-                countdownMs = members.first().countdownMs,
-            )
+            ),
+            fromStep = 0,
+            leadMs = if (fromApp) LEAD_FROM_APP_MS else LEAD_MS,
         )
     }
 
@@ -531,7 +577,6 @@ class ClickService : AccessibilityService(), Runner.Host {
                 runner.pause()
                 say(getString(R.string.run_pause_pending))
             }
-            Runner.State.COUNTDOWN -> runner.pause()
             Runner.State.IDLE -> Unit
         }
     }
@@ -568,8 +613,8 @@ class ClickService : AccessibilityService(), Runner.Host {
     }
 
     override fun dispatch(step: Step, onDone: (Boolean) -> Unit): Boolean {
-        if (step.kind == Kind.BACK) {
-            val pressed = performGlobalAction(GLOBAL_ACTION_BACK)
+        if (step.kind == Kind.BACK || step.kind == Kind.HOME) {
+            val pressed = performGlobalAction(if (step.kind == Kind.BACK) GLOBAL_ACTION_BACK else GLOBAL_ACTION_HOME)
             if (pressed) onDone(true)
             return pressed
         }

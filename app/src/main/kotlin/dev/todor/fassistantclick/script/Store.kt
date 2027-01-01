@@ -47,7 +47,6 @@ object Store {
             name = name,
             steps = copyOf?.steps.orEmpty(),
             repeats = copyOf?.repeats ?: 0,
-            countdownMs = copyOf?.countdownMs ?: 3_000L,
         )
         save(context, script)
         return script

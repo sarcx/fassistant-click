@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.1.22
+
+Start runs the script right away. The 3-second countdown is gone, along with its setting. A run
+started from inside the app still waits one second, so the app is off the screen before the first
+tap.
+
+The panel has one icon for scripts, 📂, instead of 💾 and 📂. It saves the current script, starts a
+new one, loads a saved one, deletes one with ✕, discards unsaved changes, and runs groups. Its
+button turns blue while there are unsaved changes.
+
+A new 🏠 button on the panel adds a step that presses Home, just as ↩ adds one that presses Back.
+It waits one second by default, so the home screen has time to appear. You can change that in the
+step's settings.
+
 ## 0.1.21
 
 The shared space from 0.1.20 is removed. Scripts are kept only on the phone again, and nothing is

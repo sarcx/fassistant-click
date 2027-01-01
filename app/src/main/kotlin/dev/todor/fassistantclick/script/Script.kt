@@ -16,6 +16,7 @@ enum class Kind(val labelRes: Int, val fixedPoints: Int, val defaultDurationMs: 
     MULTI_TAP(R.string.kind_multi_tap, 0, 60L),
     OPEN_APP(R.string.kind_open_app, 0, 0L, touch = false),
     BACK(R.string.kind_back, 0, 0L, touch = false),
+    HOME(R.string.kind_home, 0, 0L, touch = false),
 }
 
 /** A point in screen pixels, which is what dispatchGesture works in. */
@@ -92,8 +93,12 @@ data class Step(
             kind -> points
             else -> if (newKind.touch) emptyList() else points.take(1)
         }
-        // An app takes a moment to come up, and the next step would otherwise tap the old screen.
-        val delay = if (newKind == Kind.OPEN_APP) delayMs.coerceAtLeast(2_000L) else delayMs
+        // A new screen takes a moment to come up, and the next step would otherwise tap the old one.
+        val delay = when (newKind) {
+            Kind.OPEN_APP -> delayMs.coerceAtLeast(2_000L)
+            Kind.HOME -> delayMs.coerceAtLeast(1_000L)
+            else -> delayMs
+        }
         return copy(
             kind = newKind,
             points = kept,
@@ -110,7 +115,6 @@ data class Script(
     val steps: List<Step> = emptyList(),
     /** Passes over [steps]. Zero means keep going until stopped. */
     val repeats: Int = 0,
-    val countdownMs: Long = 3_000L,
     val createdAt: Long = System.currentTimeMillis(),
     /** The shared space it is in, or null when it is personal. */
     val space: String? = null,

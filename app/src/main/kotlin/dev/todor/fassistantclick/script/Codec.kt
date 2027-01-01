@@ -20,7 +20,6 @@ object Codec {
         put("id", script.id)
         put("name", script.name)
         put("repeats", script.repeats)
-        put("countdownMs", script.countdownMs)
         put("createdAt", script.createdAt)
         put("steps", JSONArray().apply {
             script.steps.forEach { step ->
@@ -79,7 +78,6 @@ object Codec {
             id = json.getString("id"),
             name = json.getString("name"),
             repeats = json.optInt("repeats", 1),
-            countdownMs = json.optLong("countdownMs", 3_000L),
             createdAt = json.optLong("createdAt", 0L),
             space = json.optString(SPACE).ifEmpty { null },
             steps = steps.mapIndexed { index, step ->

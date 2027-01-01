@@ -66,11 +66,6 @@ class ScriptEditorActivity : ScriptScreen() {
                 }
             )
         )
-        content.addView(
-            numberField(getString(R.string.editor_countdown), script.countdownMs) { value ->
-                save(Store.find(this, scriptId)?.copy(countdownMs = value))
-            }
-        )
 
         content.addView(spacer(16))
         content.addView(button(getString(R.string.editor_run)) { run() })
@@ -107,6 +102,7 @@ class ScriptEditorActivity : ScriptScreen() {
 
     private fun describe(step: Step): String {
         if (step.kind == Kind.BACK) return getString(R.string.editor_step_back, step.delayMs)
+        if (step.kind == Kind.HOME) return getString(R.string.editor_step_home, step.delayMs)
         if (step.kind == Kind.OPEN_APP) {
             val app = step.packageName ?: return getString(R.string.editor_step_no_app)
             return getString(R.string.editor_step_opens, Apps.label(this, app), step.delayMs)
@@ -140,7 +136,7 @@ class ScriptEditorActivity : ScriptScreen() {
         }
         Store.setLoadedId(this, scriptId)
         service.refresh()
-        service.startRun()
+        service.startRun(fromApp = true)
         if (service.runner.busy) moveTaskToBack(true)
     }
 }
